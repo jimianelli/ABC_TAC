@@ -1,0 +1,205 @@
+(() => {
+  "use strict";
+  const byId = id => document.getElementById(id);
+  const records = JSON.parse(byId("series-data-json").textContent);
+  const controls = ["region", "seriesType", "species", "area", "from", "through"].map(byId);
+  const [region, type, species, area, from, through] = controls;
+  const checks = Array.from(document.querySelectorAll("#series .readout input"));
+  const colors = {TAC: "#00736b", ABC: "#2156a3", OFL: "#ad481d"};
+  const dashes = {TAC: "", ABC: "8 3", OFL: "3 3"};
+  const plot = byId("plot");
+  const valuesTable = document.createElement("table");
+  valuesTable.setAttribute("aria-label", "Selected harvest specifications in metric tons");
+  valuesTable.createTHead();
+  valuesTable.createTBody();
+  document.querySelector("#series .values").append(valuesTable);
+  const format = value => value == null ? "—" : value.toLocaleString("en-US");
+  const unique = values => Array.from(new Set(values));
+  const settings = new URLSearchParams(location.search);
+  const fields = () => checks.filter(box => box.checked).map(box => box.value);
+  const select = (el, values, desired, labels = {}) => {
+    el.replaceChildren(...values.map(value => new Option(labels[value] || value, value)));
+    if (values.map(String).includes(desired)) el.value = desired;
+    el.disabled = values.length === 1;
+  };
+  let rows, selected, years, byYear, mark, focusYear;
+
+  function choose(changed) {
+    const init = !changed;
+    const wanted = el => init ? settings.get(el.id) : el.value;
+    select(region, ["BSAI", "GOA"], wanted(region));
+    select(type, region.value === "BSAI" ? ["Annual", "Projection"] : ["Annual"],
+      wanted(type), {Annual: "Annual limits", Projection: "2-year projection"});
+    const subset = records.filter(d => d.Region === region.value && d.Series === type.value);
+    const names = unique(subset.map(d => d.Species));
+    const match = names.find(s => s.toLowerCase() === wanted(species)?.toLowerCase());
+    select(species, names, match || "Pollock");
+    const stocks = subset.filter(d => d.Species === species.value);
+    const areas = unique(stocks.map(d => d.Area));
+    // The Bering Sea label changes in 2005. This option joins disjoint years only.
+    if (species.value === "Pollock" && areas.includes("BS") && areas.includes("EBS")) {
+      areas.unshift("BS/EBS");
+    }
+    const priority = ["BS/EBS", "EBS", "Total", "BSAI", "BS", "AI"];
+    areas.sort((a, b) => (priority.indexOf(a) + 1 || 99) - (priority.indexOf(b) + 1 || 99));
+    select(area, areas, init || changed === area ? wanted(area) : null,
+      {"BS/EBS": "Bering Sea (BS/EBS)", Total: "GOA total"});
+    rows = stocks.filter(d => area.value === "BS/EBS" ? ["BS", "EBS"].includes(d.Area) : d.Area === area.value)
+      .sort((a, b) => a.Year - b.Year);
+    const available = unique(rows.map(d => d.Year));
+    select(from, available, init ? wanted(from) : null);
+    const last = init && available.includes(+wanted(through)) ? wanted(through) : String(available.at(-1));
+    select(through, available, last);
+    refresh();
+  }
+
+  function refresh(changed) {
+    if (+from.value > +through.value) {
+      if (changed === through) from.value = through.value;
+      else through.value = from.value;
+    }
+    selected = rows.filter(d => d.Year >= +from.value && d.Year <= +through.value);
+    years = Array.from({length: +through.value - +from.value + 1}, (_, i) => +from.value + i);
+    byYear = new Map(selected.filter(d => !d.Repeated).map(d => [d.Year, d]));
+    const range = years.length === 1 ? from.value : from.value + "–" + through.value;
+    const title = [species.value, area.selectedOptions[0].text, range].join(" · ");
+    byId("selection").textContent = title;
+    const notes = unique(selected.map(d => d.Note).filter(Boolean));
+    if (area.value === "BS/EBS") notes.unshift("The source uses BS through 2004 and EBS from 2005.");
+    if (type.value === "Projection") notes.unshift("Earlier two-year projections are shown by fishing year.");
+    if (selected.some(d => !d.Repeated)) notes.unshift("Point to a year or use the arrow keys to read values.");
+    byId("context").textContent = notes.join(" ");
+    checks.forEach(box => { box.disabled = box.checked && fields().length === 1; });
+    const url = new URL(location.href);
+    for (const el of controls) url.searchParams.set(el.id, el.value);
+    url.searchParams.set("measures", fields().join(","));
+    if (location.protocol.startsWith("http")) history.replaceState(null, "", url);
+    byId("copy").textContent = "Copy link";
+    focusYear = +through.value;
+    table();
+    draw();
+  }
+
+  function table() {
+    const columns = ["Year", "Area", ...fields()];
+    if (selected.some(d => d.Repeated)) columns.push("SourceRow");
+    if (selected.some(d => d.Note)) columns.push("Note");
+    const row = d => {
+      const tr = document.createElement("tr");
+      for (const key of columns) {
+        const cell = document.createElement(d ? "td" : "th");
+        if (!d) cell.scope = "col";
+        if (key === "Note") cell.className = "note";
+        cell.textContent = !d ? (key === "SourceRow" ? "Source row" : key) :
+          colors[key] ? format(d[key]) : d[key];
+        tr.append(cell);
+      }
+      if (d) tr.onpointerenter = () => mark(d.Year);
+      return tr;
+    };
+    valuesTable.tHead.replaceChildren(row());
+    valuesTable.tBodies[0].replaceChildren(...selected.slice().reverse().map(row));
+    document.querySelector("#series .values").scrollTop = 0;
+  }
+
+  function draw() {
+    const w = plot.clientWidth, h = w < 500 ? 252 : 300;
+    const left = w < 500 ? 52 : 73, right = w - 20, top = 27, bottom = h - 30;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", h);
+    svg.setAttribute("aria-hidden", "true");
+    const add = (tag, attrs, text) => {
+      const el = document.createElementNS(svg.namespaceURI, tag);
+      for (const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
+      if (text != null) el.textContent = text;
+      svg.append(el);
+      return el;
+    };
+    const values = [...byYear.values()].flatMap(d => fields().map(k => d[k])).filter(Number.isFinite);
+    const high = Math.max(1, ...values);
+    const power = 10 ** Math.floor(Math.log10(high / 5));
+    const step = [1, 2, 2.5, 5, 10].map(n => n * power).find(n => 5 * n >= high);
+    const ceiling = step * Math.ceil(high / step);
+    const scale = ceiling >= 1e6 ? 1e6 : ceiling >= 1e4 ? 1000 : 1;
+    const unit = scale === 1e6 ? "Million metric tons" : scale === 1000 ? "Thousand metric tons" : "Metric tons";
+    const x = year => years.length === 1 ? (left + right) / 2 :
+      left + (right - left) * (year - years[0]) / (years.length - 1);
+    const y = v => bottom - (bottom - top) * v / ceiling;
+    add("text", {x: left, y: 14}, unit);
+    for (let v = 0; v <= ceiling + step / 2; v += step) {
+      add("line", {x1: left, x2: right, y1: y(v), y2: y(v), stroke: "#d9e4e8"});
+      add("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, format(v / scale));
+    }
+    const count = Math.min(years.length - 1, Math.max(1, Math.floor((right - left) / 68)));
+    for (let i = 0; i <= count; i++) {
+      const year = years[Math.round(i * (years.length - 1) / (count || 1))];
+      add("text", {x: x(year), y: h - 7, "text-anchor": "middle"}, year);
+    }
+    for (const key of fields()) {
+      let path = "", command = "M";
+      for (const year of years) {
+        const amount = byYear.get(year)?.[key];
+        if (amount == null) { command = "M"; continue; }
+        path += command + x(year) + " " + y(amount);
+        command = "L";
+        add("circle", {cx: x(year), cy: y(amount), r: 2.6, fill: colors[key]});
+      }
+      if (path) add("path", {d: path, fill: "none", stroke: colors[key], "stroke-width": 2.6,
+        "stroke-dasharray": dashes[key], "stroke-linejoin": "round"});
+    }
+    if (!values.length) add("text", {x: (left + right) / 2, y: h / 2, "text-anchor": "middle"},
+      "No unique values to plot");
+    const guide = add("line", {y1: top, y2: bottom, stroke: "#526879", "stroke-dasharray": "4 3"});
+    mark = year => {
+      focusYear = year;
+      guide.setAttribute("x1", x(year));
+      guide.setAttribute("x2", x(year));
+      byId("cursor").textContent = year + " (t)";
+      for (const box of checks) {
+        box.parentElement.querySelector("span").textContent = box.checked ? format(byYear.get(year)?.[box.value]) : "";
+      }
+    };
+    plot.replaceChildren(svg);
+    mark(focusYear);
+    plot.onpointermove = plot.onpointerdown = e => {
+      const at = (e.clientX - plot.getBoundingClientRect().left - left) / (right - left);
+      mark(years[Math.round(Math.max(0, Math.min(1, at)) * (years.length - 1))]);
+    };
+    plot.onkeydown = e => {
+      if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      e.preventDefault();
+      mark(Math.max(years[0], Math.min(years.at(-1), focusYear + (e.key === "ArrowLeft" ? -1 : 1))));
+    };
+  }
+
+  byId("download").onclick = () => {
+    const columns = ["Region", "Species", "Area", "Year", "Series", ...fields(), "SourceRow", "Repeated", "Note"];
+    const quote = v => typeof v === "string" ? '"' + v.replaceAll('"', '""') + '"' : v;
+    const csv = [columns.join(","), ...selected.map(row => columns.map(k => quote(row[k])).join(","))];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv.join("\r\n") + "\r\n"], {type: "text/csv;charset=utf-8"}));
+    a.download = [region, species, area, type, from, through].map(el => el.value.replace(/[^a-z0-9]+/gi, "-")).join("_") + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  byId("copy").hidden = !location.protocol.startsWith("http");
+  byId("copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      byId("copy").textContent = "Link copied";
+    } catch {
+      window.prompt("Copy this selection link", location.href);
+    }
+  };
+  const requested = (settings.get("measures") || "").split(",");
+  for (const box of checks) {
+    box.parentElement.style.setProperty("--line", colors[box.value]);
+    if (checks.some(c => requested.includes(c.value))) box.checked = requested.includes(box.value);
+    box.onchange = () => refresh();
+  }
+  for (const el of [region, type, species, area]) el.onchange = () => choose(el);
+  for (const el of [from, through]) el.onchange = () => refresh(el);
+  choose();
+  new ResizeObserver(draw).observe(plot);
+})();

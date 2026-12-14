@@ -1,3 +1,5 @@
 /.quarto/
 /_site/
+/downloads/*specifications.csv
+/downloads/bsai-projections.csv
 **/*.quarto_ipynb

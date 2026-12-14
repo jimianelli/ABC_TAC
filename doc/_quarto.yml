@@ -1,12 +1,17 @@
+lightbox: true
+
 project:
   type: website
   output-dir: _site
   render:
     - index.qmd
+    - time-series.qmd
     - stoplight_criteria_framework.qmd
     - rovellini-goa-oy-cap.qmd
   resources:
     - .nojekyll
+    - downloads/*specifications.csv
+    - downloads/bsai-projections.csv
 
 website:
   title: "ABC TAC Analyses"
@@ -14,6 +19,8 @@ website:
     left:
       - href: index.qmd
         text: Home
+      - href: time-series.qmd
+        text: TAC, ABC & OFL
       - href: stoplight_criteria_framework.qmd
         text: Stoplight Framework
       - href: rovellini-goa-oy-cap.qmd

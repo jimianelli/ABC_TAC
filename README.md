@@ -1,22 +1,30 @@
 # ABC TAC Analyses
 
-Evaluates OFL, ABC (Allowable Biological Catch), and TAC (Total Allowable Catch) harvest specifications for Bering Sea/Aleutian Islands (BSAI) and Gulf of Alaska (GOA) groundfish fisheries. The analysis compares two-year model projections against final values and a naive rollover baseline to assess forecast reliability for fisheries management.
+**[Explore TAC, ABC and OFL time series, 1986–2026](https://jimianelli.github.io/ABC_TAC/time-series.html)**
+
+Choose the region, species, area and years. Select any combination of total allowable catch (TAC), acceptable biological catch (ABC) and overfishing limit (OFL). Use **Download CSV** for the selected records or **Copy link** to share the view.
+
+- [Bering Sea pollock](https://jimianelli.github.io/ABC_TAC/time-series.html?region=BSAI&species=Pollock) · [GOA pollock](https://jimianelli.github.io/ABC_TAC/time-series.html?region=GOA&species=Pollock) · [GOA Pacific cod](https://jimianelli.github.io/ABC_TAC/time-series.html?region=GOA&species=Pacific+cod)
+- [All annual specifications (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/annual-specifications.csv) · [BSAI two-year projections (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/bsai-projections.csv) · [Definitions and source checks](data/README.md)
+
+The projection study compares forecasts against annual values and a rollover baseline. The interactive page reads the stock records directly and includes both the Bering Sea and Aleutian Islands (BSAI) and Gulf of Alaska (GOA) through 2026.
 
 **Published site:** https://jimianelli.github.io/ABC_TAC/
 
 ## Repository Structure
 
 - `doc/` — Quarto website source (rendered outputs are *generated*, not committed)
+  - `time-series.qmd` — Interactive chart, table and downloads built with `R/harvest_series.R`
   - `index.qmd` — Main BSAI analysis (interannual variability, two-year projections, DSEM)
   - `stoplight_criteria_framework.qmd` — Stoplight test framework for multispecies model ensemble inclusion
   - `rovellini-goa-oy-cap.qmd` — Technical note on rescaling GOA projected catch to meet OY cap
   - `ref.bib`, `references.bib` — Bibliographies
 - `R/` — Exploratory R scripts for data analysis and visualization
 - `data/` — Source data files:
-  - `BSAI_OFL_ABC_TAC.csv` — BSAI harvest specifications (1986–present)
-  - `GOA_OFL_ABC_TAC_specs.csv` — GOA harvest specifications
+  - `BSAI_OFL_ABC_TAC.csv` — BSAI harvest specifications (1986–2026)
+  - `GOA_OFL_ABC_TAC_specs.csv` — GOA harvest specifications (1986–2026)
   - `GOA_OFL_ABC_TAC_2yr.csv` — GOA two-year pilot (2018–2026)
-  - `GOA_OFL_ABC_TAC_2yr_full.csv` — GOA full historical scrape (1986–present)
+  - `GOA_OFL_ABC_TAC_2yr_full.csv` — Exploratory GOA scrape, excluded from the explorer
   - `bsai-historic-akro.csv`, `goa-historic-akro.csv` — Historic AKRO data
   - `summary_goa_species_area_by_year_lag.csv` — Aggregated GOA summary
 - `scripts/` — Python utilities (Federal Register scraper)
@@ -54,7 +62,7 @@ Tables: `gt`, `knitr`
 
 ## Data Structure
 
-The CSV files share columns: `AssmentYr`, `ProjYear`, `lag`, `Area`, `Species`, `ABC`, `OFL`, `TAC`, `OY`, `Order`, `SourceURL`, `SourceType`
+The two main source files share `AssmentYr`, `ProjYear`, `lag`, `Area`, `Species`, `ABC`, `OFL`, `TAC`, `OY` and `Order`. Use `ProjYear` for the fishing year.
 
 - `lag=1`: Final values used that year
 - `lag=2`: Two-year projection made the prior year

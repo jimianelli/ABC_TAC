@@ -1,0 +1,67 @@
+#series {
+  --ink: #17354a;
+  --rule: #ccdbe1;
+  --muted: #465e6e;
+  color: var(--ink);
+  margin: 1.25rem 0;
+  font-size: .93rem;
+  font-variant-numeric: tabular-nums;
+}
+#series .filters {
+  display: grid;
+  grid-template-columns: .8fr 1.6fr 2fr 1.7fr .85fr .85fr;
+  gap: .7rem;
+  background: #eff5f6;
+  border-top: 3px solid #106d76;
+  padding: .9rem;
+}
+#series label {margin: 0; min-width: 0; font-weight: 600; cursor: pointer}
+#series .filters label {font-size: .85rem}
+#series select, #series button {
+  font: inherit;
+  border: 1px solid #95aeb9;
+  border-radius: 5px;
+  padding: .48rem;
+  color: var(--ink);
+  background: white;
+  cursor: pointer;
+}
+#series select {display: block; margin-top: .25rem; font-weight: 400; font-size: .92rem; width: 100%; text-overflow: ellipsis}
+#series select:disabled {opacity: 1; color: var(--muted); cursor: default}
+#series button {padding: .46rem .8rem; font-weight: 600; font-size: .86rem}
+#series button:hover {background: #edf5f5}
+#series #download {background: #08676a; color: white; border-color: #08676a}
+#series #download:hover {background: #064e51}
+#series :focus-visible {outline: 3px solid #1972bd; outline-offset: 2px}
+#series .bar, #series .actions, #series .readout, #series .readout label {display: flex; align-items: center; flex-wrap: wrap; gap: .55rem}
+#series .bar {margin: 1rem 0 .65rem; justify-content: space-between}
+#series #selection {font-size: 1.12rem}
+#series .readout {gap: .5rem 1.6rem; border-bottom: 1px solid var(--rule); padding-bottom: .55rem}
+#series #cursor {font-weight: 650; font-size: 1.05rem}
+#series .readout label {gap: .35rem; color: var(--line); font-weight: 500}
+#series .readout input {width: 1rem; height: 1rem; cursor: pointer; accent-color: var(--line)}
+#series .readout input:not(:checked) ~ * {color: var(--muted); text-decoration: line-through}
+#series #plot {position: relative; min-height: 200px; cursor: crosshair; touch-action: pan-y}
+#series svg {display: block; overflow: visible}
+#series svg text {font: 13px system-ui,sans-serif; fill: var(--muted)}
+#series #context {color: var(--muted); font-size: .85rem; margin: .3rem 0 1rem}
+#series .values {overflow: auto; max-height: 18rem; border-bottom: 1px solid var(--rule)}
+#series table {width: 100%; font-size: .9rem; border-collapse: separate; border-spacing: 0; margin: 0}
+#series th, #series td {text-align: right; padding: .38rem .7rem; border-bottom: 1px solid #dce7eb; white-space: nowrap}
+#series thead th {background: var(--ink); color: white; position: sticky; top: 0}
+#series tr > :nth-child(-n+2), #series .note {text-align: left}
+#series .note {white-space: normal; min-width: 13rem; font-size: .82rem}
+#series tbody tr:nth-child(even) {background: #f3f8fa}
+#series tbody tr:hover {background: #e1f1ef}
+@media (max-width: 1000px) {
+  #series .filters {grid-template-columns: 1fr 1.5fr 1.5fr}
+  #series .filters label:nth-child(4) {grid-column: 1/2}
+}
+@media (max-width: 660px) {
+  #series .filters {grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); padding: .6rem; gap: .5rem}
+  #series .filters label:nth-child(4) {grid-column: auto}
+  #series .readout {display: grid; grid-template-columns: repeat(3,1fr); gap: .3rem}
+  #series .readout label {display: grid; grid-template-columns: auto 1fr}
+  #series .readout label span, #series #cursor {grid-column: 1/-1}
+  #series th, #series td {padding: .35rem .3rem; font-size: .81rem}
+}

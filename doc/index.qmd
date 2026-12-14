@@ -18,6 +18,13 @@ bibliography: ref.bib
 link-citations: true
 ---
 
+::: {.callout-tip appearance="simple"}
+## [Explore TAC, ABC and OFL time series](time-series.qmd)
+
+Choose a species, area and years, then download the values for the BSAI or Gulf of Alaska through **2026**.
+The projection study below uses its original study periods (BSAI through 2026 and GOA through 2024). The explorer uses harvest specifications directly, independently of the exploratory models.
+:::
+
 ```{r}
 library(here)
 library(tidyverse)
@@ -35,8 +42,9 @@ data_root <- if (file.exists(file.path("..", "data", "BSAI_OFL_ABC_TAC.csv"))) {
 df <- read_csv(file.path(data_root, "BSAI_OFL_ABC_TAC.csv"), show_col_types = FALSE)
 ebs_pollock_catch <- read_csv(file.path(data_root, "Catch1991-2025.csv"), show_col_types = FALSE)
 
-#goaraw <- read_csv(file.path(data_root, "GOA_OFL_ABC_TAC.csv"), show_col_types = FALSE)
-goaraw <- read_csv(file.path(data_root, "GOA_OFL_ABC_TAC_specs.csv"), show_col_types = FALSE)
+# Preserve the projection study's sample as the annual data are extended.
+goaraw <- read_csv(file.path(data_root, "GOA_OFL_ABC_TAC_specs.csv"), show_col_types = FALSE) %>%
+  filter(ProjYear <= 2024)
 
 mainspp <- c(
   "Pollock",
@@ -219,7 +227,7 @@ This document compares final (lag 1) ABC and TAC values to their two-year projec
 
 # Methods
 
-Data were compiled for the 1986–2025 period for the Bering Sea and Aleutian Islands (BSAI) region, consistent with the management framework described in the [BSAI fishery management plan](https://files.npfmc.org/fmp/BSAI/BSAIfmp.pdf) and the [BSAI groundfish amendments action summary](https://files.npfmc.org/fmp/BSAI/BSAIGFAmActionSumm.pdf). The dataset includes ABCs, TACs, and OFLs set by management for the next year and the year after (lag 1 and lag 2). We first evaluated overall variability across the main stocks for both ABC and TAC, then examined patterns in the Pollock stock in more detail.
+Data were compiled for the 1986–2026 period for the Bering Sea and Aleutian Islands (BSAI) region, consistent with the management framework described in the [BSAI fishery management plan](https://files.npfmc.org/fmp/BSAI/BSAIfmp.pdf) and the [BSAI groundfish amendments action summary](https://files.npfmc.org/fmp/BSAI/BSAIGFAmActionSumm.pdf). The dataset includes ABCs, TACs, and OFLs set by management for the next year and the year after (lag 1 and lag 2). We first evaluated overall variability across the main stocks for both ABC and TAC, then examined patterns in the Pollock stock in more detail.
 
 As an exploratory extension, we attempted to replace the ATTACH catch function with a DSEM-based approach that maps ABC inputs to expected TACs for key species while modeling cross-species dependence and temporal dynamics. This provides a direct comparison to the static SUR-style framework in ATTACH and helps assess whether a dynamic model can better replicate management outcomes.
 
@@ -1782,6 +1790,25 @@ plot_dsem_dag(
 ```
 
 ## DSEM estimates
+
+These exploratory fits are separate from the [annual specifications](time-series.qmd). Interpret the model estimates and forecasts with caution when the largest absolute gradient exceeds 0.0001 or the Hessian fails the positive-definite check.
+
+```{r}
+#| label: tbl-dsem-checks
+#| echo: false
+#| tbl-cap: "Numerical checks for the two full-period fits."
+purrr::imap_dfr(list(BSAI = bsai_dsem, GOA = goa_dsem), function(result, region) {
+  fit <- result$fit
+  tibble(
+    Region = region,
+    `Optimizer code` = fit$opt$convergence,
+    `Maximum absolute gradient` = max(abs(fit$obj$gr(fit$opt$par))),
+    `Positive-definite Hessian` = if (isTRUE(fit$sdrep$pdHess)) "Yes" else "No"
+  )
+}) %>%
+  gt::gt() %>%
+  gt::fmt_scientific(columns = `Maximum absolute gradient`, decimals = 3)
+```
 In both regions, the DSEM estimates TAC dynamics for Pollock and Pacific cod with two components: (1) AR(1) persistence in each TAC time series and (2) contemporaneous influence of ABC inputs, including both focal-stock ABC and cross-stock ABCs. Models are fit on scaled inputs for stability, then predictions are transformed back to the original TAC units for interpretation. The forecast tables below remain illustrative and use the same simple forward ABC scenario in each region.
 
 We also compare leave-one-out residuals from `dsem::loo_residuals()` for the fitted TAC series. These diagnostics show whether the dynamic model leaves systematic bias or large standardized errors for Pollock and Pacific cod in either region when each year is predicted from the rest of the time series.

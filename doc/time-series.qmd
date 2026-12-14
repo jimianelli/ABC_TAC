@@ -1,0 +1,81 @@
+---
+title: "TAC, ABC and OFL time series"
+lightbox: true
+format:
+  html:
+    toc: false
+    embed-resources: true
+    grid:
+      body-width: 1080px
+    css: time-series.css
+execute:
+  echo: false
+  error: false
+---
+
+```{r}
+#| label: series-data
+#| include: false
+source("../R/harvest_series.R")
+series <- read_harvest_series("../data")
+check_harvest_series(series)
+dir.create("downloads", showWarnings = FALSE)
+readr::write_csv(dplyr::filter(series, Series == "Annual"),
+                 "downloads/annual-specifications.csv", na = "")
+readr::write_csv(dplyr::filter(series, Series == "Projection"),
+                 "downloads/bsai-projections.csv", na = "")
+```
+
+Explore groundfish harvest specifications for the Bering Sea and Aleutian Islands (BSAI) and the Gulf of Alaska (GOA) from **1986 through 2026**. All values are in metric tons.
+
+```{=html}
+<section id="series" aria-label="Harvest specifications">
+  <noscript>Enable JavaScript to use the chart or use the CSV downloads below.</noscript>
+  <div class="filters">
+    <label>Region<select id="region"></select></label>
+    <label>Series<select id="seriesType"></select></label>
+    <label>Species or group<select id="species"></select></label>
+    <label>Area<select id="area"></select></label>
+    <label>From<select id="from"></select></label>
+    <label>Through<select id="through"></select></label>
+  </div>
+  <div class="bar">
+    <strong id="selection" role="status"></strong>
+    <div class="actions">
+      <button id="copy" type="button">Copy link</button>
+      <button id="download" type="button">Download CSV</button>
+    </div>
+  </div>
+  <div class="readout" role="group" aria-label="Measures to plot and download">
+    <span id="cursor"></span>
+    <label><input type="checkbox" value="TAC" checked><b>TAC</b><span></span></label>
+    <label><input type="checkbox" value="ABC" checked><b>ABC</b><span></span></label>
+    <label><input type="checkbox" value="OFL" checked><b>OFL</b><span></span></label>
+  </div>
+  <div id="plot" tabindex="0" role="group" aria-label="Annual values. Use the left and right arrow keys to review years. A table follows."></div>
+  <p id="context"></p>
+  <div class="values" tabindex="0" role="region" aria-label="Selected values in metric tons"></div>
+</section>
+```
+
+```{r}
+#| label: series-interaction
+#| output: asis
+# Keep the data and code in the page so a saved copy still works offline.
+json <- jsonlite::toJSON(series, na = "null", digits = NA)
+stopifnot(!grepl("</script", json, ignore.case = TRUE))
+cat('<script id="series-data-json" type="application/json">', json, '</script>\n',
+    '<script>\n', readLines("time-series.js"), '\n</script>\n', sep = "\n")
+```
+
+**TAC** is total allowable catch, **ABC** is acceptable biological catch and **OFL** is the overfishing limit. Dashes and gaps indicate unavailable values. A zero represents a reported zero. The chart shows limits and advice, separate from actual catches.
+
+## Downloads and sources
+
+[Annual specifications for both regions (CSV)](downloads/annual-specifications.csv) · [BSAI two-year projections (CSV)](downloads/bsai-projections.csv) · [Data notes and source files](https://github.com/jimianelli/ABC_TAC/tree/main/data)
+
+The year is the fishing year. Annual specifications use the first year of each specifications cycle. BSAI projections show the earlier second-year values for the same fishing year. The annual series excludes later in-season transfers. Each selection follows one area or stock total. Adding subtotals to their component areas would double count fish.
+
+The [2025 GOA rule](https://www.govinfo.gov/content/pkg/FR-2025-03-18/html/2025-04371.htm) and [2026 NOAA specifications](https://www.fisheries.noaa.gov/alaska/commercial-fishing/2026-2027-alaska-groundfish-harvest-specifications) provide the latest annual values. The historical compilation retains its original labels, including changes in stock definitions. The table and CSV identify repeated records and unusual values.
+
+**2026 GOA total.** The 22 stock TACs sum to **472,531 t**, matching [NOAA's catch accounting report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_goa2026.html). [Table 1 of the final rule](https://www.govinfo.gov/content/pkg/FR-2026-03-11/html/2026-04753.htm) prints **470,482 t**. The stock series retain the individual values. The source file preserves the printed total separately.
