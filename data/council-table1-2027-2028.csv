@@ -1,0 +1,251 @@
+Region,Year,Species,Area,OFL,ABC,BRD,TAC,StateGHL,TableRow
+BSAI,2027,Pollock,EBS,2328000,1896000,,1385000,,1
+BSAI,2028,Pollock,EBS,2422000,1968000,,1385000,,1
+BSAI,2027,Pollock,AI,59090,48763,,19000,,2
+BSAI,2028,Pollock,AI,62952,51917,,19000,,2
+BSAI,2027,Pollock,Bogoslof,77354,58015,,250,,3
+BSAI,2028,Pollock,Bogoslof,77354,58015,,250,,3
+BSAI,2027,Pacific cod,BS,148179,123787,,107650,,4
+BSAI,2028,Pacific cod,BS,141676,118299,,102875,,4
+BSAI,2027,Pacific cod,AI,16273,12973,,8951,,5
+BSAI,2028,Pacific cod,AI,16273,12973,,8951,,5
+BSAI,2027,Sablefish,BSAI/GOA,44333,37436,,,,6
+BSAI,2028,Sablefish,BSAI/GOA,44565,37636,,,,6
+BSAI,2027,Sablefish,BS,,,10482,8430,,7
+BSAI,2028,Sablefish,BS,,,10538,10000,,7
+BSAI,2027,Sablefish,AI,,,8610,5501,,8
+BSAI,2028,Sablefish,AI,,,8656,8000,,8
+BSAI,2027,Yellowfin sole,BSAI,204846,175231,,154000,,9
+BSAI,2028,Yellowfin sole,BSAI,201766,172592,,160000,,9
+BSAI,2027,Greenland turbot,BSAI,1356,875,,875,,10
+BSAI,2028,Greenland turbot,BSAI,1107,714,,714,,10
+BSAI,2027,Greenland turbot,BS,,,796,796,,11
+BSAI,2028,Greenland turbot,BS,,,650,650,,11
+BSAI,2027,Greenland turbot,AI,,,79,79,,12
+BSAI,2028,Greenland turbot,AI,,,64,64,,12
+BSAI,2027,Arrowtooth flounder,BSAI,98654,83787,,12500,,13
+BSAI,2028,Arrowtooth flounder,BSAI,95130,80799,,15000,,13
+BSAI,2027,Kamchatka flounder,BSAI,7988,6770,,6770,,14
+BSAI,2028,Kamchatka flounder,BSAI,7630,6466,,6466,,14
+BSAI,2027,Northern rock sole,BSAI,160588,152865,,81000,,15
+BSAI,2028,Northern rock sole,BSAI,161774,153993,,79950,,15
+BSAI,2027,Flathead sole,BSAI,108596,89655,,37000,,16
+BSAI,2028,Flathead sole,BSAI,111401,92006,,37500,,16
+BSAI,2027,Alaska plaice,BSAI,39724,33021,,12993,,17
+BSAI,2028,Alaska plaice,BSAI,38264,32522,,13667,,17
+BSAI,2027,Other flatfish,BSAI,26083,19562,,4500,,18
+BSAI,2028,Other flatfish,BSAI,26083,19562,,6000,,18
+BSAI,2027,Pacific ocean perch,BSAI,39897,33640,,33640,,19
+BSAI,2028,Pacific ocean perch,BSAI,38809,32722,,32722,,19
+BSAI,2027,Pacific ocean perch,BS,,,8780,8780,,20
+BSAI,2028,Pacific ocean perch,BS,,,8540,8540,,20
+BSAI,2027,Pacific ocean perch,EAI,,,6997,6997,,21
+BSAI,2028,Pacific ocean perch,EAI,,,6806,6806,,21
+BSAI,2027,Pacific ocean perch,CAI,,,5181,5181,,22
+BSAI,2028,Pacific ocean perch,CAI,,,5039,5039,,22
+BSAI,2027,Pacific ocean perch,WAI,,,12682,12682,,23
+BSAI,2028,Pacific ocean perch,WAI,,,12337,12337,,23
+BSAI,2027,Northern rockfish,BSAI,21739,17784,,13000,,24
+BSAI,2028,Northern rockfish,BSAI,21463,17558,,13000,,24
+BSAI,2027,Blackspotted/Rougheye rockfish,BSAI,1005,766,,766,,25
+BSAI,2028,Blackspotted/Rougheye rockfish,BSAI,1054,766,,766,,25
+BSAI,2027,Blackspotted/Rougheye rockfish,EBS/EAI,,,283,283,,26
+BSAI,2028,Blackspotted/Rougheye rockfish,EBS/EAI,,,283,283,,26
+BSAI,2027,Blackspotted/Rougheye rockfish,CAI/WAI,,,483,483,,27
+BSAI,2028,Blackspotted/Rougheye rockfish,CAI/WAI,,,483,483,,27
+BSAI,2027,Shortraker rockfish,BSAI,617,463,,463,,28
+BSAI,2028,Shortraker rockfish,BSAI,617,463,,463,,28
+BSAI,2027,Other rockfish,BSAI,1533,1150,,1150,,29
+BSAI,2028,Other rockfish,BSAI,1533,1150,,1150,,29
+BSAI,2027,Other rockfish,BS,,,561,561,,30
+BSAI,2028,Other rockfish,BS,,,561,561,,30
+BSAI,2027,Other rockfish,AI,,,589,589,,31
+BSAI,2028,Other rockfish,AI,,,589,589,,31
+BSAI,2027,Atka mackerel,BSAI,106757,90502,,82711,,32
+BSAI,2028,Atka mackerel,BSAI,96414,81709,,74675,,32
+BSAI,2027,Atka mackerel,EAI/BS,,,48010,48010,,33
+BSAI,2028,Atka mackerel,EAI/BS,,,43345,43345,,33
+BSAI,2027,Atka mackerel,CAI,,,20233,20233,,34
+BSAI,2028,Atka mackerel,CAI,,,18268,18268,,34
+BSAI,2027,Atka mackerel,WAI,,,22259,14468,,35
+BSAI,2028,Atka mackerel,WAI,,,20096,13062,,35
+BSAI,2027,Skates,BSAI,40137,33163,,23000,,36
+BSAI,2028,Skates,BSAI,39696,33164,,23000,,36
+BSAI,2027,Sharks,BSAI,689,450,,450,,37
+BSAI,2028,Sharks,BSAI,689,450,,450,,37
+BSAI,2027,Octopuses,BSAI,6080,4560,,400,,38
+BSAI,2028,Octopuses,BSAI,6080,4560,,400,,38
+BSAI,2027,Total,BSAI,3539518,2921218,,2000000,,39
+BSAI,2028,Total,BSAI,3614330,2978036,,2000000,,39
+GOA,2027,Pollock,State GHL,,,,,3889,1
+GOA,2028,Pollock,State GHL,,,,,2656,1
+GOA,2027,Pollock,Shumagin (610),,,39492,39492,,2
+GOA,2028,Pollock,Shumagin (610),,,26968,26968,,2
+GOA,2027,Pollock,Chirikof (620),,,68522,68522,,3
+GOA,2028,Pollock,Chirikof (620),,,46792,46792,,3
+GOA,2027,Pollock,Kodiak (630),,,40071,40071,,4
+GOA,2028,Pollock,Kodiak (630),,,27363,27363,,4
+GOA,2027,Pollock,WYK (640),,,3577,3577,,5
+GOA,2028,Pollock,WYK (640),,,2443,2443,,5
+GOA,2027,Pollock,W/C/WYK (subtotal),180370,155551,,151662,,6
+GOA,2028,Pollock,W/C/WYK (subtotal),123876,106221,,103566,,6
+GOA,2027,Pollock,SEO (650),7600,5700,,5700,,7
+GOA,2028,Pollock,SEO (650),7600,5700,,5700,,7
+GOA,2027,Pacific cod,W,,,10401,6761,,8
+GOA,2028,Pacific cod,W,,,8894,5781,,8
+GOA,2027,Pacific cod,C,,,29020,21765,,9
+GOA,2028,Pacific cod,C,,,24820,18615,,9
+GOA,2027,Pacific cod,E,,,2516,1887,,10
+GOA,2028,Pacific cod,E,,,2152,1614,,10
+GOA,2027,Pacific cod,Total,50194,41937,,30413,,11
+GOA,2028,Pacific cod,Total,43208,35866,,26010,,11
+GOA,2027,Sablefish,W,,,3744,4687,,12
+GOA,2028,Sablefish,W,,,3764,3764,,12
+GOA,2027,Sablefish,C,,,7862,9622,,13
+GOA,2028,Sablefish,C,,,7904,7904,,13
+GOA,2027,Sablefish,WYK,,,2246,2652,,14
+GOA,2028,Sablefish,WYK,,,2258,2258,,14
+GOA,2027,Sablefish,SEO,,,4492,5589,,15
+GOA,2028,Sablefish,SEO,,,4516,4516,,15
+GOA,2027,Sablefish,GOA Total,,,,22550,,16
+GOA,2028,Sablefish,GOA Total,,,,18442,,16
+GOA,2027,Sablefish,AK Total,44333,37436,,,,17
+GOA,2028,Sablefish,AK Total,44565,37636,,,,17
+GOA,2027,Shallow-water Flatfish,W,,,23738,13250,,18
+GOA,2028,Shallow-water Flatfish,W,,,23619,13250,,18
+GOA,2027,Shallow-water Flatfish,C,,,28259,28259,,19
+GOA,2028,Shallow-water Flatfish,C,,,28118,28118,,19
+GOA,2027,Shallow-water Flatfish,WYK,,,2826,2826,,20
+GOA,2028,Shallow-water Flatfish,WYK,,,2812,2812,,20
+GOA,2027,Shallow-water Flatfish,SEO,,,1695,1695,,21
+GOA,2028,Shallow-water Flatfish,SEO,,,1687,1687,,21
+GOA,2027,Shallow-water Flatfish,Total,69206,56518,,46030,,22
+GOA,2028,Shallow-water Flatfish,Total,68867,56236,,45867,,22
+GOA,2027,Deep-water Flatfish,W,,,228,228,,23
+GOA,2028,Deep-water Flatfish,W,,,224,224,,23
+GOA,2027,Deep-water Flatfish,C,,,2519,2519,,24
+GOA,2028,Deep-water Flatfish,C,,,2464,2464,,24
+GOA,2027,Deep-water Flatfish,WYK,,,1760,1760,,25
+GOA,2028,Deep-water Flatfish,WYK,,,1721,1721,,25
+GOA,2027,Deep-water Flatfish,SEO,,,2195,2195,,26
+GOA,2028,Deep-water Flatfish,SEO,,,2146,2146,,26
+GOA,2027,Deep-water Flatfish,Total,7959,6702,,6702,,27
+GOA,2028,Deep-water Flatfish,Total,7784,6555,,6555,,27
+GOA,2027,Rex Sole,W,,,2786,2786,,28
+GOA,2028,Rex Sole,W,,,2669,2669,,28
+GOA,2027,Rex Sole,C,,,10053,10053,,29
+GOA,2028,Rex Sole,C,,,9631,9631,,29
+GOA,2027,Rex Sole,WYK,,,1532,1532,,30
+GOA,2028,Rex Sole,WYK,,,1457,1457,,30
+GOA,2027,Rex Sole,SEO,,,1706,1706,,31
+GOA,2028,Rex Sole,SEO,,,1624,1624,,31
+GOA,2027,Rex Sole,Total,19523,16077,,16077,,32
+GOA,2028,Rex Sole,Total,18683,15381,,15381,,32
+GOA,2027,Arrowtooth Flounder,W,,,25572,14500,,33
+GOA,2028,Arrowtooth Flounder,W,,,25537,14500,,33
+GOA,2027,Arrowtooth Flounder,C,,,80318,80318,,34
+GOA,2028,Arrowtooth Flounder,C,,,80209,80209,,34
+GOA,2027,Arrowtooth Flounder,WYK,,,9692,9692,,35
+GOA,2028,Arrowtooth Flounder,WYK,,,9679,9679,,35
+GOA,2027,Arrowtooth Flounder,SEO,,,18501,18501,,36
+GOA,2028,Arrowtooth Flounder,SEO,,,18476,18476,,36
+GOA,2027,Arrowtooth Flounder,Total,157261,134083,,123011,,37
+GOA,2028,Arrowtooth Flounder,Total,157060,133901,,122864,,37
+GOA,2027,Flathead Sole,W,,,13208,8650,,38
+GOA,2028,Flathead Sole,W,,,13103,8650,,38
+GOA,2027,Flathead Sole,C,,,21421,21421,,39
+GOA,2028,Flathead Sole,C,,,21250,21250,,39
+GOA,2027,Flathead Sole,WYK,,,4807,4807,,40
+GOA,2028,Flathead Sole,WYK,,,4768,4768,,40
+GOA,2027,Flathead Sole,SEO,,,2539,2539,,41
+GOA,2028,Flathead Sole,SEO,,,2518,2518,,41
+GOA,2027,Flathead Sole,Total,51152,41975,,37417,,42
+GOA,2028,Flathead Sole,Total,50740,41639,,37186,,42
+GOA,2027,Pacific Ocean Perch,W,,,1191,1688,,43
+GOA,2028,Pacific Ocean Perch,W,,,1138,1138,,43
+GOA,2027,Pacific Ocean Perch,C,,,24427,27156,,44
+GOA,2028,Pacific Ocean Perch,C,,,23334,23334,,44
+GOA,2027,Pacific Ocean Perch,WYK,,,2305,2305,,45
+GOA,2028,Pacific Ocean Perch,WYK,,,2202,2202,,45
+GOA,2027,Pacific Ocean Perch,SEO,,,8394,5168,,46
+GOA,2028,Pacific Ocean Perch,SEO,,,8019,8019,,46
+GOA,2027,Pacific Ocean Perch,Total,43132,36317,,36317,,47
+GOA,2028,Pacific Ocean Perch,Total,41204,34693,,34693,,47
+GOA,2027,Northern Rockfish,W,,,824,824,,48
+GOA,2028,Northern Rockfish,W,,,814,814,,48
+GOA,2027,Northern Rockfish,C,,,3944,3944,,49
+GOA,2028,Northern Rockfish,C,,,3901,3901,,49
+GOA,2027,Northern Rockfish,E,,,,,,50
+GOA,2028,Northern Rockfish,E,,,,,,50
+GOA,2027,Northern Rockfish,Total,5699,4769,,4768,,51
+GOA,2028,Northern Rockfish,Total,5636,4716,,4715,,51
+GOA,2027,Shortraker Rockfish,W,,,26,34,,52
+GOA,2028,Shortraker Rockfish,W,,,26,26,,52
+GOA,2027,Shortraker Rockfish,C,,,179,225,,53
+GOA,2028,Shortraker Rockfish,C,,,179,179,,53
+GOA,2027,Shortraker Rockfish,E,,,363,309,,54
+GOA,2028,Shortraker Rockfish,E,,,363,363,,54
+GOA,2027,Shortraker Rockfish,Total,757,568,,568,,55
+GOA,2028,Shortraker Rockfish,Total,757,568,,568,,55
+GOA,2027,Dusky Rockfish (pelagic shelf rockfish),W,,,188,188,,56
+GOA,2028,Dusky Rockfish (pelagic shelf rockfish),W,,,178,178,,56
+GOA,2027,Dusky Rockfish (pelagic shelf rockfish),C,,,5225,5225,,57
+GOA,2028,Dusky Rockfish (pelagic shelf rockfish),C,,,4967,4967,,57
+GOA,2027,Dusky Rockfish (pelagic shelf rockfish),WYK,,,193,193,,58
+GOA,2028,Dusky Rockfish (pelagic shelf rockfish),WYK,,,184,184,,58
+GOA,2027,Dusky Rockfish (pelagic shelf rockfish),SEO,,,87,87,,59
+GOA,2028,Dusky Rockfish (pelagic shelf rockfish),SEO,,,82,82,,59
+GOA,2027,Dusky Rockfish (pelagic shelf rockfish),Total,6920,5693,,5693,,60
+GOA,2028,Dusky Rockfish (pelagic shelf rockfish),Total,6577,5411,,5411,,60
+GOA,2027,Rougheye and Blackspotted Rockfish,W,,,159,159,,61
+GOA,2028,Rougheye and Blackspotted Rockfish,W,,,159,159,,61
+GOA,2027,Rougheye and Blackspotted Rockfish,C,,,251,251,,62
+GOA,2028,Rougheye and Blackspotted Rockfish,C,,,251,251,,62
+GOA,2027,Rougheye and Blackspotted Rockfish,E,,,394,394,,63
+GOA,2028,Rougheye and Blackspotted Rockfish,E,,,394,394,,63
+GOA,2027,Rougheye and Blackspotted Rockfish,Total,965,804,,804,,64
+GOA,2028,Rougheye and Blackspotted Rockfish,Total,965,804,,804,,64
+GOA,2027,Demersal Shelf Rockfish,W/C/WYK,361,271,,271,,65
+GOA,2028,Demersal Shelf Rockfish,W/C/WYK,361,271,,271,,65
+GOA,2027,Demersal Shelf Rockfish,SEO,568,427,,427,,66
+GOA,2028,Demersal Shelf Rockfish,SEO,568,427,,427,,66
+GOA,2027,Thornyhead Rockfish,W,,,266,203,,67
+GOA,2028,Thornyhead Rockfish,W,,,266,266,,67
+GOA,2027,Thornyhead Rockfish,C,,,527,590,,68
+GOA,2028,Thornyhead Rockfish,C,,,527,527,,68
+GOA,2027,Thornyhead Rockfish,E,,,389,389,,69
+GOA,2028,Thornyhead Rockfish,E,,,389,389,,69
+GOA,2027,Thornyhead Rockfish,Total,1575,1182,,1182,,70
+GOA,2028,Thornyhead Rockfish,Total,1575,1182,,1182,,70
+GOA,2027,Other Rockfish,W/C/WYK combined,,,1478,1478,,71
+GOA,2028,Other Rockfish,W/C/WYK combined,,,1478,1478,,71
+GOA,2027,Other Rockfish,SEO,,,3452,3452,,72
+GOA,2028,Other Rockfish,SEO,,,3452,3452,,72
+GOA,2027,Other Rockfish,Total,6422,4930,,4930,,73
+GOA,2028,Other Rockfish,Total,6422,4930,,4930,,73
+GOA,2027,Atka Mackerel,Total,6200,4700,,3000,,74
+GOA,2028,Atka Mackerel,Total,6200,4700,,3000,,74
+GOA,2027,Big Skates,W,,,567,567,,75
+GOA,2028,Big Skates,W,,,567,567,,75
+GOA,2027,Big Skates,C,,,1796,1796,,76
+GOA,2028,Big Skates,C,,,1796,1796,,76
+GOA,2027,Big Skates,E,,,428,428,,77
+GOA,2028,Big Skates,E,,,428,428,,77
+GOA,2027,Big Skates,Total,3721,2791,,2791,,78
+GOA,2028,Big Skates,Total,3721,2791,,2791,,78
+GOA,2027,Longnose Skates,W,,,55,55,,79
+GOA,2028,Longnose Skates,W,,,55,55,,79
+GOA,2027,Longnose Skates,C,,,2021,2021,,80
+GOA,2028,Longnose Skates,C,,,2021,2021,,80
+GOA,2027,Longnose Skates,E,,,602,602,,81
+GOA,2028,Longnose Skates,E,,,602,602,,81
+GOA,2027,Longnose Skates,Total,3572,2678,,2678,,82
+GOA,2028,Longnose Skates,Total,3572,2678,,2678,,82
+GOA,2027,Other Skates,Total,1111,833,,833,,83
+GOA,2028,Other Skates,Total,1111,833,,833,,83
+GOA,2027,Sharks,Total,6521,4891,,4891,,84
+GOA,2028,Sharks,Total,6521,4891,,4891,,84
+GOA,2027,Octopus,Total,1307,980,,948,,85
+GOA,2028,Octopus,Total,1307,980,,948,,85
+GOA,2027,Total,GOA,676429,567813,,509663,,86
+GOA,2028,Total,GOA,608880,509010,,449713,,86
