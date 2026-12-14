@@ -20,13 +20,15 @@ source("../R/harvest_series.R")
 series <- read_harvest_series("../data")
 check_harvest_series(series)
 dir.create("downloads", showWarnings = FALSE)
-readr::write_csv(dplyr::filter(series, Series == "Annual"),
+readr::write_csv(dplyr::filter(series, Series != "Projection"),
                  "downloads/annual-specifications.csv", na = "")
-readr::write_csv(dplyr::filter(series, Series == "Projection"),
+readr::write_csv(dplyr::filter(series, Series == "Council"),
+                 "downloads/council-specifications.csv", na = "")
+readr::write_csv(dplyr::filter(series, Series == "Projection") |> dplyr::select(-BRD),
                  "downloads/bsai-projections.csv", na = "")
 ```
 
-Explore groundfish harvest specifications for the Bering Sea and Aleutian Islands (BSAI) and the Gulf of Alaska (GOA) from **1986 through 2026**. All values are in metric tons.
+Explore groundfish harvest specifications for the Bering Sea and Aleutian Islands (BSAI) and Gulf of Alaska (GOA) from **1986 through 2028** in metric tons. Open circles show the **2027 and 2028 Council recommendations** from December 8, 2026. Annual specifications run through 2026.
 
 ```{=html}
 <section id="series" aria-label="Harvest specifications">
@@ -51,6 +53,7 @@ Explore groundfish harvest specifications for the Bering Sea and Aleutian Island
     <label><input type="checkbox" value="TAC" checked><b>TAC</b><span></span></label>
     <label><input type="checkbox" value="ABC" checked><b>ABC</b><span></span></label>
     <label><input type="checkbox" value="OFL" checked><b>OFL</b><span></span></label>
+    <span id="brd" hidden><b>BRD</b> <span></span></span>
   </div>
   <div id="plot" tabindex="0" role="group" aria-label="Annual values. Use the left and right arrow keys to review years. A table follows."></div>
   <p id="context"></p>
@@ -69,13 +72,17 @@ cat('<script id="series-data-json" type="application/json">', json, '</script>\n
     '<script>\n', readLines("time-series.js"), '\n</script>\n', sep = "\n")
 ```
 
-**TAC** is total allowable catch, **ABC** is acceptable biological catch and **OFL** is the overfishing limit. Dashes and gaps indicate unavailable values. A zero represents a reported zero. The chart shows limits and advice, separate from actual catches.
+**TAC** is total allowable catch, **ABC** is acceptable biological catch and **OFL** is the overfishing limit. For 2027–28, the Council reports many area shares as **BRD** (biologically informed recommended distribution). Selecting ABC includes these distributions as a separate measure. Dashes and gaps indicate unavailable values. A zero represents a reported zero.
 
 ## Downloads and sources
 
-[Annual specifications for both regions (CSV)](downloads/annual-specifications.csv) · [BSAI two-year projections (CSV)](downloads/bsai-projections.csv) · [Data notes and source files](https://github.com/jimianelli/ABC_TAC/tree/main/data)
+[Full series, 1986–2028 (CSV)](downloads/annual-specifications.csv) · [Council recommendations, 2027–28 (CSV)](downloads/council-specifications.csv) · [BSAI two-year projections (CSV)](downloads/bsai-projections.csv) · [Data notes and source files](https://github.com/jimianelli/ABC_TAC/tree/main/data)
 
-The year is the fishing year. Annual specifications use the first year of each specifications cycle. BSAI projections show the earlier second-year values for the same fishing year. The annual series excludes later in-season transfers. The chart follows one area or stock total. Select **ABC alone** or **TAC alone** for an area-by-year table and matching CSV. Adding subtotals to their component areas would double count fish.
+The chart follows one area or stock total. Select **ABC alone** or **TAC alone** for an area-by-year table and matching CSV. Adding subtotals to their component areas would double count fish. Both regions include the Alaska-wide sablefish ABC and OFL.
+
+**2027–28 Council recommendations** come from Table 1 of the [BSAI motion C5](https://meetings.npfmc.org/CommentReview/DownloadFile?p=6723dc13-ce1b-46f7-9db7-ca8404dbffcb.pdf&fileName=MOTION%20C5%20BSAI%20Groundfish%20Harvest%20Specs.pdf) and [GOA motion C6](https://meetings.npfmc.org/CommentReview/DownloadFile?p=1deb9baa-d3b7-45f1-9c92-e6d7ef09e3ea.pdf&fileName=MOTION%20C6%20GOA%20Specifications.pdf). The Council specified 2027 as the first year and 2028 as the second. These entries carry the label **Council** to distinguish them from final NOAA specifications. The 2028 BSAI stock TACs sum to 1,999,999 t. The motion prints 2,000,000 t.
+
+**Annual** values use the first year of each specifications cycle through 2026 and exclude later in-season transfers. **Projection** shows earlier BSAI second-year values by fishing year through 2026.
 
 The [2025 GOA rule](https://www.govinfo.gov/content/pkg/FR-2025-03-18/html/2025-04371.htm) and [2026 NOAA specifications](https://www.fisheries.noaa.gov/alaska/commercial-fishing/2026-2027-alaska-groundfish-harvest-specifications) provide the latest annual values. The historical compilation retains its original labels, including changes in stock definitions. The table and CSV identify repeated records and unusual values.
 

@@ -60,6 +60,8 @@
 #series .by-area tr > :nth-child(2) {text-align: right}
 #series .by-area thead th {white-space: normal; vertical-align: bottom; line-height: 1.2; min-width: 4rem}
 #series .by-area tr > * {padding: .45rem .5rem}
+#series .by-area tr.distribution {color: #75449a}
+#series .by-area tr.distribution td:nth-child(2) {font-weight: 650}
 @media (max-width: 1000px) {
   #series .filters {grid-template-columns: 1fr 1.5fr 1.5fr}
   #series .filters label:nth-child(4) {grid-column: 1/2}

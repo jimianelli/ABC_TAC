@@ -21,7 +21,7 @@ link-citations: true
 ::: {.callout-tip appearance="simple"}
 ## [Explore TAC, ABC and OFL time series](time-series.qmd)
 
-Choose a species, area and years, then download the values for the BSAI or Gulf of Alaska through **2026**.
+Choose a species, area and years, then download the values for the BSAI or Gulf of Alaska through **2028**. The final two years show the December 2026 Council recommendations.
 The projection study below uses its original study periods (BSAI through 2026 and GOA through 2024). The explorer uses harvest specifications directly, independently of the exploratory models.
 :::
 

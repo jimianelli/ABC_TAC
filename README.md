@@ -1,14 +1,14 @@
 # ABC TAC Analyses
 
-**[Explore TAC, ABC and OFL time series, 1986–2026](https://jimianelli.github.io/ABC_TAC/time-series.html)**
+**[Explore TAC, ABC and OFL time series, 1986–2028](https://jimianelli.github.io/ABC_TAC/time-series.html)**
 
 Choose the region, species, area and years. Select any combination of total allowable catch (TAC), acceptable biological catch (ABC) and overfishing limit (OFL). Use **Download CSV** for the selected records or **Copy link** to share the view.
 
-- Select [ABC alone](https://jimianelli.github.io/ABC_TAC/time-series.html?measures=ABC) or [TAC alone](https://jimianelli.github.io/ABC_TAC/time-series.html?measures=TAC) to see all areas in separate columns for the selected stock and years. The CSV follows the table. The area control selects the chart.
+- Select [ABC alone](https://jimianelli.github.io/ABC_TAC/time-series.html?measures=ABC) or [TAC alone](https://jimianelli.github.io/ABC_TAC/time-series.html?measures=TAC) to see all areas in separate columns. The ABC table and CSV show area distributions in separate `BRD` rows when available. The area control selects the chart.
 - [Bering Sea pollock](https://jimianelli.github.io/ABC_TAC/time-series.html?region=BSAI&species=Pollock) · [GOA pollock](https://jimianelli.github.io/ABC_TAC/time-series.html?region=GOA&species=Pollock) · [GOA Pacific cod](https://jimianelli.github.io/ABC_TAC/time-series.html?region=GOA&species=Pacific+cod)
-- [All annual specifications (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/annual-specifications.csv) · [BSAI two-year projections (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/bsai-projections.csv) · [Definitions and source checks](data/README.md)
+- [Annual series including Council recommendations (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/annual-specifications.csv) · [Council recommendations only (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/council-specifications.csv) · [BSAI two-year projections (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/bsai-projections.csv) · [Definitions and source checks](data/README.md)
 
-The projection study compares forecasts against annual values and a rollover baseline. The interactive page reads the stock records directly and includes both the Bering Sea and Aleutian Islands (BSAI) and Gulf of Alaska (GOA) through 2026.
+Annual specifications cover 1986–2026. **2027 and 2028 are Council recommendations** adopted December 8, 2026 for the [Bering Sea and Aleutian Islands (BSAI)](https://meetings.npfmc.org/CommentReview/DownloadFile?p=6723dc13-ce1b-46f7-9db7-ca8404dbffcb.pdf&fileName=MOTION%20C5%20BSAI%20Groundfish%20Harvest%20Specs.pdf) and [Gulf of Alaska (GOA)](https://meetings.npfmc.org/CommentReview/DownloadFile?p=1deb9baa-d3b7-45f1-9c92-e6d7ef09e3ea.pdf&fileName=MOTION%20C6%20GOA%20Specifications.pdf). Filter the combined CSV on `Series` to separate `Annual` and `Council` records. The projection study retains the original BSAI forecast history through 2026.
 
 **Published site:** https://jimianelli.github.io/ABC_TAC/
 
@@ -24,11 +24,12 @@ The projection study compares forecasts against annual values and a rollover bas
 - `data/` — Source data files:
   - `BSAI_OFL_ABC_TAC.csv` — BSAI harvest specifications (1986–2026)
   - `GOA_OFL_ABC_TAC_specs.csv` — GOA harvest specifications (1986–2026)
+  - [council-table1-2027-2028.csv](data/council-table1-2027-2028.csv) — Table 1 of both Council motions, including regional totals
   - `GOA_OFL_ABC_TAC_2yr.csv` — GOA two-year pilot (2018–2026)
   - `GOA_OFL_ABC_TAC_2yr_full.csv` — Exploratory GOA scrape, excluded from the explorer
   - `bsai-historic-akro.csv`, `goa-historic-akro.csv` — Historic AKRO data
   - `summary_goa_species_area_by_year_lag.csv` — Aggregated GOA summary
-- `scripts/` — Python utilities (Federal Register scraper)
+- `scripts/` — Federal Register and Council table extraction scripts. See [rebuild instructions](data/README.md#reproducibility).
 
 ## Publishing
 
@@ -63,7 +64,7 @@ Tables: `gt`, `knitr`
 
 ## Data Structure
 
-The two main source files share `AssmentYr`, `ProjYear`, `lag`, `Area`, `Species`, `ABC`, `OFL`, `TAC`, `OY` and `Order`. Use `ProjYear` for the fishing year.
+The two historical source files share `AssmentYr`, `ProjYear`, `lag`, `Area`, `Species`, `ABC`, `OFL`, `TAC`, `OY` and `Order`. Use `ProjYear` for the fishing year.
 
 - `lag=1`: Final values used that year
 - `lag=2`: Two-year projection made the prior year

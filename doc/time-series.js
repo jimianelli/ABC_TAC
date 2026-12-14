@@ -5,8 +5,8 @@
   const controls = ["region", "seriesType", "species", "area", "from", "through"].map(byId);
   const [region, type, species, area, from, through] = controls;
   const checks = Array.from(document.querySelectorAll("#series .readout input"));
-  const colors = {TAC: "#00736b", ABC: "#2156a3", OFL: "#ad481d"};
-  const dashes = {TAC: "", ABC: "8 3", OFL: "3 3"};
+  const colors = {TAC: "#00736b", ABC: "#2156a3", OFL: "#ad481d", BRD: "#75449a"};
+  const dashes = {TAC: "", ABC: "8 3", OFL: "3 3", BRD: "5 4"};
   const plot = byId("plot");
   const valuesTable = document.createElement("table");
   valuesTable.setAttribute("aria-label", "Selected harvest specifications in metric tons");
@@ -17,6 +17,12 @@
   const unique = values => Array.from(new Set(values));
   const settings = new URLSearchParams(location.search);
   const fields = () => checks.filter(box => box.checked).map(box => box.value);
+  // Area distributions accompany ABC selections but remain a distinct measure.
+  const shownFields = () => {
+    const keys = fields();
+    if (keys.includes("ABC") && selected.some(d => d.BRD != null)) keys.push("BRD");
+    return keys;
+  };
   const areaMeasure = () => {
     const keys = fields();
     return keys.length === 1 && keys[0] !== "OFL" ? keys[0] : null;
@@ -33,8 +39,9 @@
     const wanted = el => init ? settings.get(el.id) : el.value;
     select(region, ["BSAI", "GOA"], wanted(region));
     select(type, region.value === "BSAI" ? ["Annual", "Projection"] : ["Annual"],
-      wanted(type), {Annual: "Annual limits", Projection: "2-year projection"});
-    const subset = records.filter(d => d.Region === region.value && d.Series === type.value);
+      wanted(type), {Annual: "Annual + Council", Projection: "2-year projection"});
+    const subset = records.filter(d => d.Region === region.value &&
+      (d.Series === type.value || (type.value === "Annual" && d.Series === "Council")));
     const names = unique(subset.map(d => d.Species));
     const match = names.find(s => s.toLowerCase() === wanted(species)?.toLowerCase());
     select(species, names, match || "Pollock");
@@ -77,6 +84,7 @@
     const notes = unique(selected.map(d => d.Note).filter(Boolean));
     if (area.value === "BS/EBS") notes.unshift("The source uses BS through 2004 and EBS from 2005.");
     if (type.value === "Projection") notes.unshift("Earlier two-year projections are shown by fishing year.");
+    if (shownFields().includes("BRD")) notes.unshift("Purple marks show the Council’s area distribution (BRD), separate from stock ABC.");
     if (selected.some(d => !d.Repeated)) notes.unshift("Point to a year or use the arrow keys to read values.");
     byId("context").textContent = notes.join(" ");
     checks.forEach(box => { box.disabled = box.checked && fields().length === 1; });
@@ -103,11 +111,12 @@
       const source = data.filter(d => d.Year === Year);
       // Preserve conflicting records on additional lines. No averaging or
       // summing, and no repetition of other areas on the extra lines.
-      const lines = [{Year, Note: ""}];
+      const empty = {Year, Series: source[0]?.Series || type.value, Measure: measure, Note: ""};
+      const lines = [{...empty}];
       for (const d of source) {
         let line = lines.find(r => !(d.Area in r));
         if (!line) {
-          line = {Year, Note: ""};
+          line = {...empty};
           lines.push(line);
         }
         line[d.Area] = d[measure];
@@ -115,6 +124,11 @@
         if (note) line.Note += (line.Note ? " " : "") + d.Area + " — " + note;
       }
       result.push(...lines);
+      if (measure === "ABC" && source.some(d => d.BRD != null)) {
+        const distribution = {...empty, Measure: "BRD"};
+        for (const d of source) distribution[d.Area] = d.BRD;
+        result.push(distribution);
+      }
     }
     return {measure, areas, result};
   }
@@ -123,10 +137,13 @@
     const measure = areaMeasure();
     wide = measure ? areaTable(measure) : null;
     const data = wide ? wide.result : selected;
-    const columns = wide ? ["Year", ...wide.areas] : ["Year", "Area", ...fields()];
+    const hasBRD = wide && data.some(d => d.Measure === "BRD");
+    const columns = wide ? ["Year", ...(hasBRD ? ["Measure"] : []), ...wide.areas] :
+      ["Year", "Area", ...shownFields()];
+    if (data.some(d => d.Series === "Council")) columns.push("Series");
     if (!wide && selected.some(d => d.Repeated)) columns.push("SourceRow");
     if (data.some(d => d.Note)) columns.push("Note");
-    const heading = wide ? measure + " by area · " + region.value + " " + species.value + " · metric tons" :
+    const heading = wide ? (hasBRD ? "ABC and BRD" : measure) + " by area · " + region.value + " " + species.value + " · metric tons" :
       "Select ABC or TAC alone to compare all areas in the table and CSV.";
     byId("table-scope").textContent = heading;
     byId("download").textContent = wide ? "Download " + measure + " by area" : "Download CSV";
@@ -134,6 +151,7 @@
     valuesTable.setAttribute("aria-label", wide ? heading : "Selected harvest specifications in metric tons");
     const row = d => {
       const tr = document.createElement("tr");
+      if (d?.Measure === "BRD") tr.className = "distribution";
       for (const key of columns) {
         const cell = document.createElement(d ? "td" : "th");
         if (!d) cell.scope = "col";
@@ -165,7 +183,10 @@
       svg.append(el);
       return el;
     };
-    const values = [...byYear.values()].flatMap(d => fields().map(k => d[k])).filter(Number.isFinite);
+    const measures = shownFields();
+    byId("brd").hidden = !measures.includes("BRD");
+    byId("brd").style.color = colors.BRD;
+    const values = [...byYear.values()].flatMap(d => measures.map(k => d[k])).filter(Number.isFinite);
     const high = Math.max(1, ...values);
     const power = 10 ** Math.floor(Math.log10(high / 5));
     const step = [1, 2, 2.5, 5, 10].map(n => n * power).find(n => 5 * n >= high);
@@ -185,17 +206,22 @@
       const year = years[Math.round(i * (years.length - 1) / (count || 1))];
       add("text", {x: x(year), y: h - 7, "text-anchor": "middle"}, year);
     }
-    for (const key of fields()) {
+    for (const key of measures) {
       let path = "", command = "M";
+      const points = [];
       for (const year of years) {
         const amount = byYear.get(year)?.[key];
         if (amount == null) { command = "M"; continue; }
         path += command + x(year) + " " + y(amount);
         command = "L";
-        add("circle", {cx: x(year), cy: y(amount), r: 2.6, fill: colors[key]});
+        const council = byYear.get(year).Series === "Council";
+        points.push({cx: x(year), cy: y(amount), r: key === "BRD" ? 6 : council ? 3.8 : 2.6,
+          fill: key === "BRD" ? "none" : council ? "white" : colors[key],
+          stroke: colors[key], "stroke-width": council ? 2 : 0});
       }
       if (path) add("path", {d: path, fill: "none", stroke: colors[key], "stroke-width": 2.6,
         "stroke-dasharray": dashes[key], "stroke-linejoin": "round"});
+      for (const point of points) add("circle", point);
     }
     if (!values.length) add("text", {x: (left + right) / 2, y: h / 2, "text-anchor": "middle"},
       "No unique values to plot");
@@ -205,6 +231,7 @@
       guide.setAttribute("x1", x(year));
       guide.setAttribute("x2", x(year));
       byId("cursor").textContent = year + " (t)";
+      byId("brd").querySelector("span").textContent = format(byYear.get(year)?.BRD);
       for (const box of checks) {
         box.parentElement.querySelector("span").textContent = box.checked ? format(byYear.get(year)?.[box.value]) : "";
       }
@@ -224,9 +251,9 @@
 
   byId("download").onclick = () => {
     const columns = wide ? ["Region", "Species", "Series", "Measure", "Year", ...wide.areas, "Note"] :
-      ["Region", "Species", "Area", "Year", "Series", ...fields(), "SourceRow", "Repeated", "Note"];
+      ["Region", "Species", "Area", "Year", "Series", ...shownFields(), "SourceRow", "Repeated", "Note"];
     const data = wide ? wide.result.map(d => ({
-      Region: region.value, Species: species.value, Series: type.value, Measure: wide.measure, ...d
+      Region: region.value, Species: species.value, ...d
     })) : selected;
     const quote = v => typeof v === "string" ? '"' + v.replaceAll('"', '""') + '"' : v;
     const csv = [columns.join(","), ...data.map(row => columns.map(k => quote(row[k])).join(","))];

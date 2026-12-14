@@ -1,16 +1,32 @@
 # Alaska groundfish harvest specifications
 
-[Select and download a time series](https://jimianelli.github.io/ABC_TAC/time-series.html) or download the [annual values](https://jimianelli.github.io/ABC_TAC/downloads/annual-specifications.csv) and [BSAI projections](https://jimianelli.github.io/ABC_TAC/downloads/bsai-projections.csv) in CSV format.
+[Select and download a time series](https://jimianelli.github.io/ABC_TAC/time-series.html) or download the [combined annual series](https://jimianelli.github.io/ABC_TAC/downloads/annual-specifications.csv), [Council recommendations](https://jimianelli.github.io/ABC_TAC/downloads/council-specifications.csv) or [BSAI projections](https://jimianelli.github.io/ABC_TAC/downloads/bsai-projections.csv) as CSV.
 
 ## Reading the records
 
-- `Year` is the fishing year (`ProjYear`). `Series` distinguishes annual specifications (`lag = 1`) from earlier two-year projections for that year (`lag = 2`).
+- `Year` is the fishing year. The combined file contains `Series = Annual` (1986–2026, historical `lag = 1`) and `Series = Council` (2027–2028). The Council download contains only the latter. The separate BSAI file keeps `Series = Projection` (2006–2026, historical `lag = 2`).
 - `TAC` is total allowable catch, `ABC` is acceptable biological catch and `OFL` is the overfishing limit. Values are metric tons. Annual specifications exclude later in-season reallocations.
 - `Region`, `Species` and `Area` identify a stock or geographic entry. Totals and subareas overlap. **Do not sum across areas.** The Bering Sea pollock view follows BS through 2004 and EBS from 2005. The table and download keep the original area labels.
-- `SourceRow` counts records from 1 after the header in [BSAI](BSAI_OFL_ABC_TAC.csv) or [GOA](GOA_OFL_ABC_TAC_specs.csv). All area records with at least one reported measure qualify, regardless of the source's optimum yield (`OY`) flag. The explorer excludes regional grand totals. GOA `AssmentYr` repeats the fishing year as a placeholder.
+- `SourceRow` counts from 1 after the header in the [BSAI](BSAI_OFL_ABC_TAC.csv), [GOA](GOA_OFL_ABC_TAC_specs.csv) or [Council](council-table1-2027-2028.csv) source CSV. A `+` joins two source row numbers for a derived stock total. The Council CSV also gives the row within each motion's Table 1 as `TableRow`.
+- The explorer excludes regional grand totals and retains historical area records with a reported measure regardless of the optimum yield (`OY`) flag. GOA `AssmentYr` repeats the fishing year as a placeholder. The AKRO archive and exploratory scrapes are separate compilations.
 - Blank measures stay missing and reported zeros remain zero. `Repeated` flags multiple records for one series, stock, area and year. The data table and CSV retain them separately and the plot leaves a gap. This affects BSAI Other Red rockfish and GOA Other Rockfish. `Note` also flags two historical GOA entries where ABC exceeds OFL.
-- Selecting only ABC or only TAC places all areas for the selected stock and years in separate table and CSV columns. BS and EBS retain separate columns. A repeated area value appears on an extra row for that year with the source row in the note. Blank cells on the extra row prevent double counting.
-- The AKRO archive and exploratory scrapes in this directory represent separate compilations. The explorer reads only the two linked source files.
+- Selecting only ABC or only TAC places all areas in separate table and CSV columns, including separate BS and EBS columns. A repeated area value appears on an extra row with the source row in the note. The ABC view adds rows labeled `Measure = BRD` where available.
+
+## Council recommendations for 2027 and 2028
+
+The Council adopted the [C5 BSAI motion](https://meetings.npfmc.org/CommentReview/DownloadFile?p=6723dc13-ce1b-46f7-9db7-ca8404dbffcb.pdf&fileName=MOTION%20C5%20BSAI%20Groundfish%20Harvest%20Specs.pdf) and [C6 GOA motion](https://meetings.npfmc.org/CommentReview/DownloadFile?p=1deb9baa-d3b7-45f1-9c92-e6d7ef09e3ea.pdf&fileName=MOTION%20C6%20GOA%20Specifications.pdf) on December 8, 2026. These records represent the Council stage of the federal specifications process. Each motion's Table 1 reports the following totals in metric tons.
+
+| Region | Year | TAC | ABC | OFL |
+|---|---:|---:|---:|---:|
+| BSAI | 2027 | 2,000,000 | 2,921,218 | 3,539,518 |
+| BSAI | 2028 | 2,000,000 | 2,978,036 | 3,614,330 |
+| GOA | 2027 | 509,663 | 567,813 | 676,429 |
+| GOA | 2028 | 449,713 | 509,010 | 608,880 |
+
+- **Sablefish** has one Alaska-wide OFL and ABC. Both regional totals include those limits. Adding the regions would count them twice. TACs are regional. The GOA `Total` row pairs the Alaska-wide OFL and ABC with the GOA TAC.
+- **Biologically informed recommended distributions (BRDs)** guide the geographic allocation of TAC. ABC applies to the stock or stock complex. Some 2027 GOA area TACs exceed their BRDs, including sablefish. Combined sablefish TAC is 36,481 t against an Alaska-wide ABC of 37,436 t.
+- **State guideline harvest levels (GHLs)** reduce federal GOA TACs for pollock, Pacific cod and octopus. The source CSV puts pollock's GHL in `StateGHL`, following Table 1, footnote 1. Tables 2 and 3 give Pacific cod GHLs totaling 11,524 t in 2027 and 9,856 t in 2028.
+- **One-tonne differences** remain as printed. BSAI stock TACs sum to 1,999,999 t in 2028. GOA W/C/WYK pollock TAC plus GHL totals 106,222 t against a 106,221 t ABC in 2028. GOA northern rockfish area BRDs sum to 1 t below ABC in each year.
 
 ## Annual updates through 2026
 
@@ -24,20 +40,24 @@ The GOA spreadsheet ends in 2024. The next two years come from Table 1 of the [2
 
 ## Reproducibility
 
-From the repository root, rebuild the two-year extract independently with Python 3.10 or later. The script verifies the source hashes and checks area sums, stock totals and the known discrepancy. Supply `--cache DIRECTORY` for saved GovInfo files named `2025.html` and `2026.html`.
+Run these commands from the repository root with Python 3.10 or later. The [Council script](../scripts/council_table1_2027_2028.py) uses `pdfplumber` to read page 2 of each motion, verifies the PDF hashes and area order, and writes [the Table 1 extract](council-table1-2027-2028.csv). It downloads both PDFs by default. Add `--pdf-dir DIRECTORY` to use saved files named `BSAI.pdf` and `GOA.pdf`.
+
+The GOA 2025–2026 script verifies the source hashes, area sums, stock totals and known discrepancy. Supply `--cache DIRECTORY` for saved GovInfo files named `2025.html` and `2026.html`.
 
 ```sh
+python3 scripts/council_table1_2027_2028.py
 python3 scripts/goa_table1_2025_2026.py data --output /tmp/goa-table1.csv
 quarto render doc/time-series.qmd --to html
 ```
 
-To select data in R, use the same function as the explorer.
+In R, `read_harvest_series()` returns all three series. This example follows GOA Pacific cod through the Council recommendations.
 
 ```r
 source("R/harvest_series.R")
 specs <- read_harvest_series()
 check_harvest_series(specs)
 specs |>
-  dplyr::filter(Series == "Annual", Region == "GOA",
-                Species == "Pacific cod", Area == "Total", Year >= 2020)
+  dplyr::filter(Series %in% c("Annual", "Council"), Region == "GOA",
+                Species == "Pacific cod", Area == "Total", Year >= 2020) |>
+  dplyr::arrange(Year)
 ```
