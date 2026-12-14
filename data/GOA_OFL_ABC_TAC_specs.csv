@@ -2843,3 +2843,175 @@ AssmentYr,ProjYear,lag,Area,Species,ABC,OFL,TAC,OY,Order
 2024,2024,1,,Total,599784,765608,518320,1,23
 2024,2024,1,,Total,599784,765608,518320,1,23
 2024,2024,1,,Total,604924.7435897436,,,1,23
+2025,2025,1,Chirikof (620),Pollock,82265,,82265,1,1
+2025,2025,1,Kodiak (630),Pollock,51605,,51605,1,1
+2025,2025,1,SEO (650),Pollock,9749,12998,9749,1,1
+2025,2025,1,Shumagin (610),Pollock,37344,,37344,1,1
+2025,2025,1,Total,Pollock,190771,223109,186245,1,1
+2025,2025,1,W/C/WYK (subtotal),Pollock,181022,210111,176496,1,1
+2025,2025,1,WYK (640),Pollock,5282,,5282,1,1
+2025,2025,1,C,Pacific cod,20506,,15379,1,2
+2025,2025,1,E,Pacific cod,2925,,2194,1,2
+2025,2025,1,Total,Pacific cod,32141,38688,23670,1,2
+2025,2025,1,W,Pacific cod,8710,,6097,1,2
+2025,2025,1,C,Sablefish,9744,,9744,1,3
+2025,2025,1,SEO,Sablefish,5660,,5660,1,3
+2025,2025,1,Total,Sablefish,47605,58532,22836,1,3
+2025,2025,1,W,Sablefish,4746,,4746,1,3
+2025,2025,1,WYK,Sablefish,2686,,2686,1,3
+2025,2025,1,C,Shallow-water Flatfish,28279,,28279,1,4
+2025,2025,1,SEO,Shallow-water Flatfish,1697,,1697,1,4
+2025,2025,1,Total,Shallow-water Flatfish,56559,69277,46054,1,4
+2025,2025,1,W,Shallow-water Flatfish,23755,,13250,1,4
+2025,2025,1,WYK,Shallow-water Flatfish,2828,,2828,1,4
+2025,2025,1,C,Deep-water Flatfish,2616,,2616,1,5
+2025,2025,1,SEO,Deep-water Flatfish,2280,,2280,1,5
+2025,2025,1,Total,Deep-water Flatfish,6958,8263,6958,1,5
+2025,2025,1,W,Deep-water Flatfish,234,,234,1,5
+2025,2025,1,WYK,Deep-water Flatfish,1828,,1828,1,5
+2025,2025,1,C,Rex Sole,13698,,13698,1,6
+2025,2025,1,SEO,Rex Sole,2871,,2871,1,6
+2025,2025,1,Total,Rex Sole,21387,26002,21387,1,6
+2025,2025,1,W,Rex Sole,3382,,3382,1,6
+2025,2025,1,WYK,Rex Sole,1436,,1436,1,6
+2025,2025,1,C,Arrowtooth Flounder,68261,,68261,1,7
+2025,2025,1,SEO,Arrowtooth Flounder,10998,,10998,1,7
+2025,2025,1,Total,Arrowtooth Flounder,119547,142832,100454,1,7
+2025,2025,1,W,Arrowtooth Flounder,33593,,14500,1,7
+2025,2025,1,WYK,Arrowtooth Flounder,6695,,6695,1,7
+2025,2025,1,C,Flathead Sole,21817,,21817,1,8
+2025,2025,1,SEO,Flathead Sole,2097,,2097,1,8
+2025,2025,1,Total,Flathead Sole,41476,50587,36534,1,8
+2025,2025,1,W,Flathead Sole,13592,,8650,1,8
+2025,2025,1,WYK,Flathead Sole,3970,,3970,1,8
+2025,2025,1,C,Pacific Ocean Perch,28209,,28209,1,9
+2025,2025,1,SEO,Pacific Ocean Perch,6930,,6930,1,9
+2025,2025,1,Total,Pacific Ocean Perch,38962,46562,38962,1,9
+2025,2025,1,W,Pacific Ocean Perch,1753,,1753,1,9
+2025,2025,1,WYK,Pacific Ocean Perch,2070,,2070,1,9
+2025,2025,1,C,Northern Rockfish,3680,,3680,1,10
+2025,2025,1,E,Northern Rockfish,,,,1,10
+2025,2025,1,Total,Northern Rockfish,5076,6064,5076,1,10
+2025,2025,1,W,Northern Rockfish,1396,,1396,1,10
+2025,2025,1,C,Shortraker Rockfish,189,,189,1,11
+2025,2025,1,E,Shortraker Rockfish,424,,424,1,11
+2025,2025,1,Total,Shortraker Rockfish,647,863,647,1,11
+2025,2025,1,W,Shortraker Rockfish,34,,34,1,11
+2025,2025,1,C,Dusky Rockfish (pelagic shelf rockfish),5818,,5818,1,12
+2025,2025,1,SEO,Dusky Rockfish (pelagic shelf rockfish),96,,96,1,12
+2025,2025,1,Total,Dusky Rockfish (pelagic shelf rockfish),6338,7705,6338,1,12
+2025,2025,1,W,Dusky Rockfish (pelagic shelf rockfish),209,,209,1,12
+2025,2025,1,WYK,Dusky Rockfish (pelagic shelf rockfish),215,,215,1,12
+2025,2025,1,C,Rougheye and Blackspotted Rockfish,359,,359,1,13
+2025,2025,1,E,Rougheye and Blackspotted Rockfish,597,,597,1,13
+2025,2025,1,Total,Rougheye and Blackspotted Rockfish,1180,1576,1180,1,13
+2025,2025,1,W,Rougheye and Blackspotted Rockfish,224,,224,1,13
+2025,2025,1,SEO,Demersal Shelf Rockfish,394,524,394,1,14
+2025,2025,1,Total,Demersal Shelf Rockfish,665,885,665,1,14
+2025,2025,1,W/C/WYK,Demersal Shelf Rockfish,271,361,271,1,14
+2025,2025,1,C,Thornyhead Rockfish,590,,590,1,15
+2025,2025,1,E,Thornyhead Rockfish,542,,542,1,15
+2025,2025,1,Total,Thornyhead Rockfish,1338,1784,1338,1,15
+2025,2025,1,W,Thornyhead Rockfish,206,,206,1,15
+2025,2025,1,SEO,Other Rockfish,2421,,300,1,16
+2025,2025,1,Total,Other Rockfish,3505,4618,1384,1,16
+2025,2025,1,W/C/WYK combined,Other Rockfish,1084,,1084,1,16
+2025,2025,1,Total,Atka Mackerel,4700,6200,3000,1,17
+2025,2025,1,C,Big Skates,1749,,1749,1,18
+2025,2025,1,E,Big Skates,341,,341,1,18
+2025,2025,1,Total,Big Skates,2835,3780,2835,1,18
+2025,2025,1,W,Big Skates,745,,745,1,18
+2025,2025,1,C,Longnose Skates,1894,,1894,1,19
+2025,2025,1,E,Longnose Skates,538,,538,1,19
+2025,2025,1,Total,Longnose Skates,2536,3380,2536,1,19
+2025,2025,1,W,Longnose Skates,104,,104,1,19
+2025,2025,1,Total,Other Skates,665,887,665,1,20
+2025,2025,1,Total,Sharks,4891,6521,4891,1,21
+2025,2025,1,Total,Octopus,980,1307,964,1,22
+2025,2025,1,,Total,590762,709422,514619,1,23
+2026,2026,1,Chirikof (620),Pollock,60477,,60477,1,1
+2026,2026,1,Kodiak (630),Pollock,37936,,37936,1,1
+2026,2026,1,SEO (650),Pollock,9749,12998,9749,1,1
+2026,2026,1,Shumagin (610),Pollock,27453,,27453,1,1
+2026,2026,1,Total,Pollock,142824,166969,139498,1,1
+2026,2026,1,W/C/WYK (subtotal),Pollock,133075,153971,129749,1,1
+2026,2026,1,WYK (640),Pollock,3883,,3883,1,1
+2026,2026,1,C,Pacific cod,28732,,21549,1,2
+2026,2026,1,E,Pacific cod,2491,,1811,1,2
+2026,2026,1,Total,Pacific cod,41520,49782,30053,1,2
+2026,2026,1,W,Pacific cod,10297,,6693,1,2
+2026,2026,1,C,Sablefish,9622,,9622,1,3
+2026,2026,1,SEO,Sablefish,5589,,5589,1,3
+2026,2026,1,Total,Sablefish,47008,57797,22550,1,3
+2026,2026,1,W,Sablefish,4687,,4687,1,3
+2026,2026,1,WYK,Sablefish,2652,,2652,1,3
+2026,2026,1,C,Shallow-water Flatfish,28455,,28455,1,4
+2026,2026,1,SEO,Shallow-water Flatfish,1707,,1707,1,4
+2026,2026,1,Total,Shallow-water Flatfish,56910,69610,46258,1,4
+2026,2026,1,W,Shallow-water Flatfish,23902,,13250,1,4
+2026,2026,1,WYK,Shallow-water Flatfish,2846,,2846,1,4
+2026,2026,1,C,Deep-water Flatfish,2570,,2570,1,5
+2026,2026,1,SEO,Deep-water Flatfish,2239,,2239,1,5
+2026,2026,1,Total,Deep-water Flatfish,6836,8118,6836,1,5
+2026,2026,1,W,Deep-water Flatfish,231,,231,1,5
+2026,2026,1,WYK,Deep-water Flatfish,1796,,1796,1,5
+2026,2026,1,C,Rex Sole,13582,,13582,1,6
+2026,2026,1,SEO,Rex Sole,2825,,2825,1,6
+2026,2026,1,Total,Rex Sole,21173,25743,21173,1,6
+2026,2026,1,W,Rex Sole,3353,,3353,1,6
+2026,2026,1,WYK,Rex Sole,1413,,1413,1,6
+2026,2026,1,C,Arrowtooth Flounder,68511,,68511,1,7
+2026,2026,1,SEO,Arrowtooth Flounder,11039,,11039,1,7
+2026,2026,1,Total,Arrowtooth Flounder,119985,143347,100769,1,7
+2026,2026,1,W,Arrowtooth Flounder,33716,,14500,1,7
+2026,2026,1,WYK,Arrowtooth Flounder,6719,,6719,1,7
+2026,2026,1,C,Flathead Sole,22083,,22083,1,8
+2026,2026,1,SEO,Flathead Sole,2122,,2122,1,8
+2026,2026,1,Total,Flathead Sole,41980,51176,36873,1,8
+2026,2026,1,W,Flathead Sole,13757,,8650,1,8
+2026,2026,1,WYK,Flathead Sole,4018,,4018,1,8
+2026,2026,1,C,Pacific Ocean Perch,27156,,27156,1,9
+2026,2026,1,SEO,Pacific Ocean Perch,6672,,6672,1,9
+2026,2026,1,Total,Pacific Ocean Perch,37509,44826,37509,1,9
+2026,2026,1,W,Pacific Ocean Perch,1688,,1688,1,9
+2026,2026,1,WYK,Pacific Ocean Perch,1993,,1993,1,9
+2026,2026,1,C,Northern Rockfish,3549,,3549,1,10
+2026,2026,1,E,Northern Rockfish,,,0,1,10
+2026,2026,1,Total,Northern Rockfish,4895,5848,4895,1,10
+2026,2026,1,W,Northern Rockfish,1346,,1346,1,10
+2026,2026,1,C,Shortraker Rockfish,189,,189,1,11
+2026,2026,1,E,Shortraker Rockfish,424,,424,1,11
+2026,2026,1,Total,Shortraker Rockfish,647,863,647,1,11
+2026,2026,1,W,Shortraker Rockfish,34,,34,1,11
+2026,2026,1,C,Dusky Rockfish (pelagic shelf rockfish),5527,,5527,1,12
+2026,2026,1,SEO,Dusky Rockfish (pelagic shelf rockfish),91,,91,1,12
+2026,2026,1,Total,Dusky Rockfish (pelagic shelf rockfish),6021,7319,6021,1,12
+2026,2026,1,W,Dusky Rockfish (pelagic shelf rockfish),199,,199,1,12
+2026,2026,1,WYK,Dusky Rockfish (pelagic shelf rockfish),204,,204,1,12
+2026,2026,1,C,Rougheye and Blackspotted Rockfish,366,,366,1,13
+2026,2026,1,E,Rougheye and Blackspotted Rockfish,608,,608,1,13
+2026,2026,1,Total,Rougheye and Blackspotted Rockfish,1203,1631,1203,1,13
+2026,2026,1,W,Rougheye and Blackspotted Rockfish,229,,229,1,13
+2026,2026,1,SEO,Demersal Shelf Rockfish,394,524,394,1,14
+2026,2026,1,Total,Demersal Shelf Rockfish,665,885,665,1,14
+2026,2026,1,W/C/WYK,Demersal Shelf Rockfish,271,361,271,1,14
+2026,2026,1,C,Thornyhead Rockfish,590,,590,1,15
+2026,2026,1,E,Thornyhead Rockfish,542,,542,1,15
+2026,2026,1,Total,Thornyhead Rockfish,1338,1784,1338,1,15
+2026,2026,1,W,Thornyhead Rockfish,206,,206,1,15
+2026,2026,1,SEO,Other Rockfish,2421,,300,1,16
+2026,2026,1,Total,Other Rockfish,3505,4618,1384,1,16
+2026,2026,1,W/C/WYK combined,Other Rockfish,1084,,1084,1,16
+2026,2026,1,Total,Atka Mackerel,4700,6200,3000,1,17
+2026,2026,1,C,Big Skates,1749,,1749,1,18
+2026,2026,1,E,Big Skates,341,,341,1,18
+2026,2026,1,Total,Big Skates,2835,3780,2835,1,18
+2026,2026,1,W,Big Skates,745,,745,1,18
+2026,2026,1,C,Longnose Skates,1894,,1894,1,19
+2026,2026,1,E,Longnose Skates,538,,538,1,19
+2026,2026,1,Total,Longnose Skates,2536,3380,2536,1,19
+2026,2026,1,W,Longnose Skates,104,,104,1,19
+2026,2026,1,Total,Other Skates,665,887,665,1,20
+2026,2026,1,Total,Sharks,4891,6521,4891,1,21
+2026,2026,1,Total,Octopus,980,1307,932,1,22
+2026,2026,1,,Total,550626,662391,470482,1,23

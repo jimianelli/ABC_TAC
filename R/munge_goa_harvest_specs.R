@@ -1,7 +1,7 @@
 # Munge GOA harvest specs Excel into a long CSV comparable to data/BSAI_OFL_ABC_TAC.csv
 #
 # Input:  data/GOA_harvest specs_1986-2024.xlsx
-# Output: data/GOA_OFL_ABC_TAC_specs.csv (default)
+# Output: data/GOA_OFL_ABC_TAC_specs.csv (default, retaining later Table 1 records)
 #
 # Notes / assumptions:
 # - The Excel sheet is laid out with:
@@ -124,6 +124,12 @@ out <- out %>%
   select(AssmentYr, ProjYear, lag, Area, Species, ABC, OFL, TAC, OY, Order) %>%
   arrange(ProjYear, Order, Area)
 
+# The workbook stops in 2024. Keep subsequent Federal Register records.
+if (file.exists(out_path)) {
+  previous <- read_csv(out_path, show_col_types = FALSE)
+  stop_for_problems(previous)
+  out <- bind_rows(out, filter(previous, ProjYear > max(out$ProjYear)))
+}
 write_csv(out, out_path, na = "")
 
 message("Wrote ", out_path, " (", nrow(out), " rows)")
