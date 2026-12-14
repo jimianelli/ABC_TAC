@@ -10,8 +10,8 @@ project:
     - rovellini-goa-oy-cap.qmd
   resources:
     - .nojekyll
-    - downloads/*specifications.csv
-    - downloads/bsai-projections.csv
+  post-render:
+    - _publish-series.R
 
 website:
   title: "ABC TAC Analyses"
