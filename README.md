@@ -4,6 +4,7 @@
 
 Choose the region, species, area and years. Select any combination of total allowable catch (TAC), acceptable biological catch (ABC) and overfishing limit (OFL). Use **Download CSV** for the selected records or **Copy link** to share the view.
 
+- Select [ABC alone](https://jimianelli.github.io/ABC_TAC/time-series.html?measures=ABC) or [TAC alone](https://jimianelli.github.io/ABC_TAC/time-series.html?measures=TAC) to see all areas in separate columns for the selected stock and years. The CSV follows the table. The area control selects the chart.
 - [Bering Sea pollock](https://jimianelli.github.io/ABC_TAC/time-series.html?region=BSAI&species=Pollock) · [GOA pollock](https://jimianelli.github.io/ABC_TAC/time-series.html?region=GOA&species=Pollock) · [GOA Pacific cod](https://jimianelli.github.io/ABC_TAC/time-series.html?region=GOA&species=Pacific+cod)
 - [All annual specifications (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/annual-specifications.csv) · [BSAI two-year projections (CSV)](https://jimianelli.github.io/ABC_TAC/downloads/bsai-projections.csv) · [Definitions and source checks](data/README.md)
 

@@ -17,12 +17,16 @@
   const unique = values => Array.from(new Set(values));
   const settings = new URLSearchParams(location.search);
   const fields = () => checks.filter(box => box.checked).map(box => box.value);
+  const areaMeasure = () => {
+    const keys = fields();
+    return keys.length === 1 && keys[0] !== "OFL" ? keys[0] : null;
+  };
   const select = (el, values, desired, labels = {}) => {
     el.replaceChildren(...values.map(value => new Option(labels[value] || value, value)));
     if (values.map(String).includes(desired)) el.value = desired;
     el.disabled = values.length === 1;
   };
-  let rows, selected, years, byYear, mark, focusYear;
+  let stocks, rows, selected, years, byYear, mark, focusYear, wide;
 
   function choose(changed) {
     const init = !changed;
@@ -34,7 +38,7 @@
     const names = unique(subset.map(d => d.Species));
     const match = names.find(s => s.toLowerCase() === wanted(species)?.toLowerCase());
     select(species, names, match || "Pollock");
-    const stocks = subset.filter(d => d.Species === species.value);
+    stocks = subset.filter(d => d.Species === species.value);
     const areas = unique(stocks.map(d => d.Area));
     // The Bering Sea label changes in 2005. This option joins disjoint years only.
     if (species.value === "Pollock" && areas.includes("BS") && areas.includes("EBS")) {
@@ -46,11 +50,17 @@
       {"BS/EBS": "Bering Sea (BS/EBS)", Total: "GOA total"});
     rows = stocks.filter(d => area.value === "BS/EBS" ? ["BS", "EBS"].includes(d.Area) : d.Area === area.value)
       .sort((a, b) => a.Year - b.Year);
-    const available = unique(rows.map(d => d.Year));
-    select(from, available, init ? wanted(from) : null);
-    const last = init && available.includes(+wanted(through)) ? wanted(through) : String(available.at(-1));
-    select(through, available, last);
+    const keep = init || (changed === area && areaMeasure());
+    yearOptions(keep ? wanted(from) : null, keep ? wanted(through) : null);
     refresh();
+  }
+
+  function yearOptions(start, end) {
+    // A short area series should not truncate another area's history.
+    const available = unique((areaMeasure() ? stocks : rows).map(d => d.Year)).sort((a,b) => a - b);
+    select(from, available, start);
+    const last = available.includes(+end) ? end : String(available.at(-1));
+    select(through, available, last);
   }
 
   function refresh(changed) {
@@ -80,26 +90,65 @@
     draw();
   }
 
+  function areaTable(measure) {
+    const data = stocks.filter(d => d.Year >= +from.value && d.Year <= +through.value);
+    const order = ["BS", "EBS", "AI", "Bogoslof", "EAI", "CAI", "WAI", "W", "C", "E",
+      "Shumagin (610)", "Chirikof (620)", "Kodiak (630)", "WYK (640)", "SEO (650)", "WYK", "SEO"];
+    const rank = a => order.includes(a) ? order.indexOf(a) :
+      ["Total", "BSAI", "BSAI Total", "Alaska Total", "BSAI/GOA"].includes(a) ? 100 :
+      a.includes("subtotal") ? 90 : 80;
+    const areas = unique(data.map(d => d.Area)).sort((a,b) => rank(a) - rank(b));
+    const result = [];
+    for (const Year of years) {
+      const source = data.filter(d => d.Year === Year);
+      // Preserve conflicting records on additional lines. No averaging or
+      // summing, and no repetition of other areas on the extra lines.
+      const lines = [{Year, Note: ""}];
+      for (const d of source) {
+        let line = lines.find(r => !(d.Area in r));
+        if (!line) {
+          line = {Year, Note: ""};
+          lines.push(line);
+        }
+        line[d.Area] = d[measure];
+        const note = d.Repeated ? "Repeated label, source row " + d.SourceRow + "." : d.Note;
+        if (note) line.Note += (line.Note ? " " : "") + d.Area + " — " + note;
+      }
+      result.push(...lines);
+    }
+    return {measure, areas, result};
+  }
+
   function table() {
-    const columns = ["Year", "Area", ...fields()];
-    if (selected.some(d => d.Repeated)) columns.push("SourceRow");
-    if (selected.some(d => d.Note)) columns.push("Note");
+    const measure = areaMeasure();
+    wide = measure ? areaTable(measure) : null;
+    const data = wide ? wide.result : selected;
+    const columns = wide ? ["Year", ...wide.areas] : ["Year", "Area", ...fields()];
+    if (!wide && selected.some(d => d.Repeated)) columns.push("SourceRow");
+    if (data.some(d => d.Note)) columns.push("Note");
+    const heading = wide ? measure + " by area · " + region.value + " " + species.value + " · metric tons" :
+      "Select ABC or TAC alone to compare all areas in the table and CSV.";
+    byId("table-scope").textContent = heading;
+    byId("download").textContent = wide ? "Download " + measure + " by area" : "Download CSV";
+    valuesTable.classList.toggle("by-area", !!wide);
+    valuesTable.setAttribute("aria-label", wide ? heading : "Selected harvest specifications in metric tons");
     const row = d => {
       const tr = document.createElement("tr");
       for (const key of columns) {
         const cell = document.createElement(d ? "td" : "th");
         if (!d) cell.scope = "col";
         if (key === "Note") cell.className = "note";
+        const numeric = wide ? wide.areas.includes(key) : !!colors[key];
         cell.textContent = !d ? (key === "SourceRow" ? "Source row" : key) :
-          colors[key] ? format(d[key]) : d[key];
+          numeric ? format(d[key]) : d[key];
         tr.append(cell);
       }
       if (d) tr.onpointerenter = () => mark(d.Year);
       return tr;
     };
     valuesTable.tHead.replaceChildren(row());
-    valuesTable.tBodies[0].replaceChildren(...selected.slice().reverse().map(row));
-    document.querySelector("#series .values").scrollTop = 0;
+    valuesTable.tBodies[0].replaceChildren(...data.slice().sort((a,b) => b.Year - a.Year).map(row));
+    document.querySelector("#series .values").scrollTo(0, 0);
   }
 
   function draw() {
@@ -174,12 +223,18 @@
   }
 
   byId("download").onclick = () => {
-    const columns = ["Region", "Species", "Area", "Year", "Series", ...fields(), "SourceRow", "Repeated", "Note"];
+    const columns = wide ? ["Region", "Species", "Series", "Measure", "Year", ...wide.areas, "Note"] :
+      ["Region", "Species", "Area", "Year", "Series", ...fields(), "SourceRow", "Repeated", "Note"];
+    const data = wide ? wide.result.map(d => ({
+      Region: region.value, Species: species.value, Series: type.value, Measure: wide.measure, ...d
+    })) : selected;
     const quote = v => typeof v === "string" ? '"' + v.replaceAll('"', '""') + '"' : v;
-    const csv = [columns.join(","), ...selected.map(row => columns.map(k => quote(row[k])).join(","))];
+    const csv = [columns.join(","), ...data.map(row => columns.map(k => quote(row[k])).join(","))];
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv.join("\r\n") + "\r\n"], {type: "text/csv;charset=utf-8"}));
-    a.download = [region, species, area, type, from, through].map(el => el.value.replace(/[^a-z0-9]+/gi, "-")).join("_") + ".csv";
+    const scope = wide ? wide.measure + "-by-area" : area.value;
+    a.download = [region.value, species.value, scope, type.value, from.value, through.value]
+      .map(s => s.replace(/[^a-z0-9]+/gi, "-")).join("_") + ".csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -196,7 +251,13 @@
   for (const box of checks) {
     box.parentElement.style.setProperty("--line", colors[box.value]);
     if (checks.some(c => requested.includes(c.value))) box.checked = requested.includes(box.value);
-    box.onchange = () => refresh();
+    box.onchange = () => {
+      if (!!wide !== !!areaMeasure()) {
+        const full = from.selectedIndex === 0 && through.selectedIndex === through.options.length - 1;
+        yearOptions(full ? null : from.value, full ? null : through.value);
+      }
+      refresh();
+    };
   }
   for (const el of [region, type, species, area]) el.onchange = () => choose(el);
   for (const el of [from, through]) el.onchange = () => refresh(el);

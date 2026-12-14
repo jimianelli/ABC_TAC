@@ -9,6 +9,7 @@
 - `Region`, `Species` and `Area` identify a stock or geographic entry. Totals and subareas overlap. **Do not sum across areas.** The Bering Sea pollock view follows BS through 2004 and EBS from 2005. The table and download keep the original area labels.
 - `SourceRow` counts records from 1 after the header in [BSAI](BSAI_OFL_ABC_TAC.csv) or [GOA](GOA_OFL_ABC_TAC_specs.csv). All area records with at least one reported measure qualify, regardless of the source's optimum yield (`OY`) flag. The explorer excludes regional grand totals. GOA `AssmentYr` repeats the fishing year as a placeholder.
 - Blank measures stay missing and reported zeros remain zero. `Repeated` flags multiple records for one series, stock, area and year. The data table and CSV retain them separately and the plot leaves a gap. This affects BSAI Other Red rockfish and GOA Other Rockfish. `Note` also flags two historical GOA entries where ABC exceeds OFL.
+- Selecting only ABC or only TAC places all areas for the selected stock and years in separate table and CSV columns. BS and EBS retain separate columns. A repeated area value appears on an extra row for that year with the source row in the note. Blank cells on the extra row prevent double counting.
 - The AKRO archive and exploratory scrapes in this directory represent separate compilations. The explorer reads only the two linked source files.
 
 ## Annual updates through 2026

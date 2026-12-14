@@ -54,6 +54,7 @@ Explore groundfish harvest specifications for the Bering Sea and Aleutian Island
   </div>
   <div id="plot" tabindex="0" role="group" aria-label="Annual values. Use the left and right arrow keys to review years. A table follows."></div>
   <p id="context"></p>
+  <p id="table-scope" role="status"></p>
   <div class="values" tabindex="0" role="region" aria-label="Selected values in metric tons"></div>
 </section>
 ```
@@ -74,7 +75,7 @@ cat('<script id="series-data-json" type="application/json">', json, '</script>\n
 
 [Annual specifications for both regions (CSV)](downloads/annual-specifications.csv) · [BSAI two-year projections (CSV)](downloads/bsai-projections.csv) · [Data notes and source files](https://github.com/jimianelli/ABC_TAC/tree/main/data)
 
-The year is the fishing year. Annual specifications use the first year of each specifications cycle. BSAI projections show the earlier second-year values for the same fishing year. The annual series excludes later in-season transfers. Each selection follows one area or stock total. Adding subtotals to their component areas would double count fish.
+The year is the fishing year. Annual specifications use the first year of each specifications cycle. BSAI projections show the earlier second-year values for the same fishing year. The annual series excludes later in-season transfers. The chart follows one area or stock total. Select **ABC alone** or **TAC alone** for an area-by-year table and matching CSV. Adding subtotals to their component areas would double count fish.
 
 The [2025 GOA rule](https://www.govinfo.gov/content/pkg/FR-2025-03-18/html/2025-04371.htm) and [2026 NOAA specifications](https://www.fisheries.noaa.gov/alaska/commercial-fishing/2026-2027-alaska-groundfish-harvest-specifications) provide the latest annual values. The historical compilation retains its original labels, including changes in stock definitions. The table and CSV identify repeated records and unusual values.
 
