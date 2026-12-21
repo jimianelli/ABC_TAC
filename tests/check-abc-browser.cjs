@@ -46,6 +46,42 @@ async function check() {
     await picture(12,"W/C/WYK");
     assert((await p.innerText("#abc-insight")).includes("−30.903"));
     assert.equal((await download("abc-csv")).split("\n").length,8);
+    for (const width of [390,1280]) {
+      await p.setViewportSize({width,height:900});
+      for (const h of ["first","second"]) {
+        await p.selectOption("#abc-period",h);
+        for (const key of ["waterfall","impact","ramp","ages"]) {
+          await p.click('[data-panel="'+key+'"]');
+          await picture(key==="ages"?10:key==="ramp"?11:12,"W/C/WYK");
+          if(key==="ramp") {
+            assert((await p.innerText("#abc-insight")).includes("238.2"));
+            await shot("ramp"+width);
+          }
+          if(key==="ages") for(const type of [...ageTypes,"maturity"]) {
+            await p.selectOption("#goa-age",type);
+            await picture(10,"W/C/WYK");
+          }
+        }
+        await p.click('[data-panel="swap"]');
+        await p.click('[data-mask="127"]');
+        assert((await p.innerText("#abc-other")).includes("238.2"));
+        assert.equal((await download("download-grid")).split("\n").length,129);
+        await p.click('[data-mask="0"]');
+        await p.evaluate(h=>{
+          const grid=JSON.parse(document.getElementById("abc-bundle").textContent).goa[h].runs;
+          let prev=0;
+          for(let i=1;i<128;i++){
+            const m=i^(i>>1);
+            document.querySelectorAll("#abc-switches input")[Math.log2(m^prev)].click();
+            const value=parseFloat(document.querySelector("#abc-numbers").children[2].querySelector("strong").textContent);
+            if(Math.abs(value-grid[m].ABC)>.0051) throw Error("GOA swap mismatch");
+            prev=m;
+          }
+        },h);
+        await p.click('[data-mask="0"]');
+        await p.click('[data-panel="waterfall"]');
+      }
+    }
     await p.click("#goa-back");
     await p.selectOption("#abc-period","first");
     for (const area of ["goa","bsai"]) {

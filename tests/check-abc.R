@@ -79,3 +79,12 @@ for (key in names(views)) {
             max(abs(v$reported+c(9.749,5.7)-c(pollock$old_t,pollock$new_t)/1000))<1e-8)
   print(c(key, reconstructed=diff(v$model),remainder=diff(v$reported)-diff(v$model)))
 }
+for (v in views) {
+  d <- v$runs
+  stopifnot(nrow(d)==128,all(d$ratio>.5),
+            max(abs(d$B40-.4*d$R*d$SPR0))<1e-8,
+            max(abs(d$F_ABC/d$F40-pmin(1,(d$ratio-.05)/.95)))<1e-8,
+            max(abs(d$ABC-d$full-d$ramp))<1e-8,
+            max(abs(c(sum(v$ages$abc_old),sum(v$ages$abc_new))-v$model))<1e-8)
+}
+cat("PASS | 256 GOA projections, B40, fishing rates, age totals and ramp effects\n")

@@ -67,8 +67,8 @@ summary_gt <- summary_data |>
     <div class="wrap" id="abc-views">
       <button type="button" data-view="drivers" aria-pressed="true">EBS pollock breakdown</button>
       <button type="button" data-view="species" aria-pressed="false">By region &amp; species</button>
-      <button type="button" data-view="age" aria-pressed="false">By age</button>
-      <button type="button" data-view="inputs" aria-pressed="false">Swap inputs</button>
+      <button type="button" data-view="age" aria-pressed="false">EBS by age</button>
+      <button type="button" data-view="inputs" aria-pressed="false">EBS swaps</button>
       <button type="button" data-view="stocks" aria-pressed="false">Regional totals</button>
     </div>
   </nav>
@@ -87,6 +87,11 @@ summary_gt <- summary_data |>
     </div>
     <section class="workspace" aria-label="Comparison results">
       <div class="totals" id="abc-numbers" role="status" aria-atomic="true"></div>
+      <div id="abc-goanav" class="buttons" hidden>
+        <button data-panel="waterfall">Waterfall</button><button data-panel="impact">Contributions</button>
+        <button data-panel="ramp">Ramp &amp; B40%</button><button data-panel="ages">By age</button>
+        <button data-panel="swap">Swap inputs</button>
+      </div>
       <div id="abc-mix" hidden>
         <div class="mix-top"><h2>Choose the 2026 inputs</h2>
           <div class="buttons">
@@ -127,6 +132,8 @@ summary_gt <- summary_data |>
       <h3>GOA pollock reconstruction</h3>
       <p>The December 2024 SAFE chapter (Tables 1.22 and 1.26) and November 2026 Plan Team draft (Tables 1.23 and 1.27) supply terminal numbers at age, mortality, selectivity, weights and maturity. The SPR tables give mean recruitment of 6,279 and 6,155 million. The status summaries supply catch assumptions and reported endpoints.</p>
       <p>The W/C/WYK calculation begins in 2024 or 2026, with ages 1–10+, spawning at 0.21 of the year and Tier 3 fishing rates adjusted for spawning biomass. The assumed catch factor switches the terminal catch (131 versus 129.749 kt) and, for the second forecast, the first projected catch (181.022 versus 155.551 kt). Spawning weight and maturity jointly determine mature weight. All 128 combinations use constant mean recruitment. The exact projection files and simulation draws were unavailable. The difference between this calculation and reported advice stays separate. Southeast Outside uses Tier 5 and falls from 9.749 to 5.700 kt.</p>
+      <p>B40% equals 0.4 times mean recruitment times unfished female spawning biomass per recruit. Each component’s change is multiplied by the other component’s two-assessment average and 0.4. Maturity and spawning weights change together. Natural mortality stays fixed.</p>
+      <p>For the GOA combinations shown, F at ABC equals F40% times the smaller of one and (SSB/B40% − 0.05)/0.95. The calculation solves for SSB at that fishing rate. The ramp effect compares catch at this rate with catch at full F40% for the same population. The second year retains its projected survivors. This isolates the current-year ramp effect. All combinations are above half of B40%.</p>
       <h3>EBS pollock · Which years are being compared?</h3>
       <p>The 2024 assessment projected 2025 and 2026. The 2026 assessment projected 2027 and 2028. Matching the first or second forecast year combines the passage of time with revisions to the inputs. The adjacent comparison pairs the old second year with the new first year. All values below are maximum ABC in thousands of metric tons (kt).</p>
       <div class="scroll-table">

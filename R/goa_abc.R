@@ -1,6 +1,6 @@
 # Numbers in millions, mass in kg, catches in kt. Ages 1 through 10+.
 goa_grid <- function(file) {
-  data <- split(read.csv(file), read.csv(file)$year)
+  data <- read.csv(file) |> split(~year)
   stopifnot(identical(names(data),c("2024","2026")), all(data[[1]]$M==data[[2]]$M))
   M <- data[[1]]$M
   run <- function(mask) {
@@ -22,7 +22,8 @@ goa_grid <- function(file) {
     b40 <- .4*B(0)
     f40 <- root(function(f) B(f)-b40)
     C <- function(f) sum(N*w*f*s*(-expm1(-(M+f*s)))/(M+f*s))
-    ans <- c(B100=B(0),F40=f40)
+    ans <- c(B100=B(0),F40=f40, R=R, B40=b40, SPR0=B(0)/R)
+    h <- 0
     for (target in c(pick(7)$catch1[1],pick(7)$catch2[1])) {
       f <- root(function(f) C(f)-target)
       stopifnot(abs(C(f)-target)<1e-6)
@@ -31,12 +32,18 @@ goa_grid <- function(file) {
       N[10] <- N[10]+alive[10]
       fa <- root(function(x) x-f40*min(1,max(0,(S(N,x)/b40-.05)/.95)))
       stopifnot(S(N,fa)>.5*b40)
-      ans <- c(ans,C(fa))
+      h <- h+1
+      aa <- N*w*fa*s*(-expm1(-(M+fa*s)))/(M+fa*s)
+      out <- c(ABC=C(fa), SSB=S(N,fa), ratio=S(N,fa)/b40, F_ABC=fa,
+               multiplier=fa/f40, full=C(f40), ramp=C(fa)-C(f40),
+               setNames(N,paste0("N",1:10)),setNames(aa,paste0("catch",1:10)))
+      stopifnot(abs(sum(aa)-C(fa))<1e-8, abs(fa/f40-min(1,(S(N,fa)/b40-.05)/.95))<1e-8)
+      ans <- c(ans,setNames(out,paste0(c("first","second")[h],names(out))))
     }
     ans
   }
-  grid <- t(vapply(0:127,run,numeric(4)))
-  colnames(grid) <- c("B100","F40","first","second")
+  grid <- t(vapply(0:127,run,run(0)))
+  colnames(grid) <- sub("^(first|second)ABC$", "\\1", colnames(grid))
   stopifnot(all(is.finite(grid)))
   grid
 }
@@ -57,10 +64,49 @@ goa_views <- function(file) {
     },numeric(1))
     model <- y[c(1,128)]
     stopifnot(max(abs(model-reported))<.8,abs(sum(effects)-diff(model))<1e-8)
-    list(model=model,reported=reported,effects=effects,labels=labels,
+    inputs <- split(read.csv(file),read.csv(file)$year)
+    detail <- as.data.frame(grid[,startsWith(colnames(grid),key)])
+    names(detail) <- sub(key,"",names(detail),fixed=TRUE)
+    names(detail)[1] <- "ABC"
+    runs <- data.frame(mask=0:127,grid[,1:5],detail[,1:7])
+    profile <- function(i,j) {
+      d <- inputs[[i]]
+      data.frame(N=as.numeric(detail[j,paste0("N",1:10)]),
+                 abc=as.numeric(detail[j,paste0("catch",1:10)]),
+                 sel=d$sel,fish=d$fish,spawn=d$spawn,maturity=d$maturity)
+    }
+    ages <- merge(cbind(age=1:10,profile(1,1)),cbind(age=1:10,profile(2,128)),
+                  by="age", suffixes=c("_old","_new"))
+    case <- list(grid=runs,effects=tibble(effect=effects),goa=TRUE)
+    spec <- abc_cases[abc_cases$id==key,]
+    vars <- c("abc","N","sel","fish","spawn","maturity")
+    plots <- function(small) {
+      draw <- function(p) if(small) abc_svg(p,5.25,4.5) else abc_svg(p)
+      figs <- map(setNames(vars,vars),function(x) draw(abc_at_age(ages,x)))
+      figs$age_delta <- draw(abc_impact(c(paste("Age",1:9),"Age 10+"),ages$abc_new-ages$abc_old,compact=small))
+      figs$waterfall <- draw(abc_waterfall(case,spec,compact=small))
+      figs$ramp <- draw(goa_ramp(runs[c(1,128),]))
+      figs
+    }
+    list(runs=runs,ages=ages,charts=plots(FALSE),mobile=plots(TRUE),model=model,reported=reported,effects=effects,labels=labels,
          plot=abc_svg(abc_impact(labels,effects)),
          compact=abc_svg(abc_impact(sub("wt. + maturity","wt. +\nmaturity",labels,fixed=TRUE),
                                   effects,compact=TRUE),5.25,4.4))
   }
   list(first=make("first",c(181.022,155.551)),second=make("second",c(133.075,106.221)))
+}
+
+goa_ramp <- function(d) {
+  d$vintage <- c("2024","2026")
+  ggplot(d,aes(ratio,multiplier)) + abc_theme() +
+    annotate("rect",xmin=.50,xmax=1,ymin=.45,ymax=1.08,fill="#EDF6F5") +
+    annotate("line",x=c(.50,1,1.25),y=c(.45/.95,1,1),linewidth=1,colour=abc_ink) +
+    geom_vline(xintercept=1,linetype=2,colour=abc_grey) +
+    geom_point(aes(colour=vintage),size=4) +
+    geom_text(aes(label=vintage,colour=vintage),nudge_y=-.056,fontface="bold") +
+    scale_colour_manual(values=c(abc_old,abc_new)) +
+    scale_x_continuous("Spawning biomass / B40%",limits=c(.48,1.26),labels=scales::percent) +
+    scale_y_continuous("Fishing rate / F40%",limits=c(.44,1.09),labels=scales::percent) +
+    theme(axis.title=element_text(size=12,colour=abc_ink),
+          panel.grid.major=element_line(colour=abc_rule,linewidth=.3))
 }

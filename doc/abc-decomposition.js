@@ -233,11 +233,17 @@
     "Annual catch used to project survivors"
   ];
   function switches() {
-    const { effects, grid } = cases[id], here = grid[mask];
+    const gulf=isGoa();
+    const effects=gulf?goa[period].labels.map(name=>({name})):cases[id].effects;
+    const grid=gulf?goa[period].runs:cases[id].grid, here=grid[mask];
+    if($("switches").dataset.gulf!==String(gulf)) {
+      $("switches").replaceChildren();
+      $("switches").dataset.gulf=String(gulf);
+    }
     if (!$("switches").children.length) {
       $("switches").innerHTML = effects.map((e, i) =>
         `<label><input type="checkbox" role="switch" aria-label="Use 2026 ${e.name}" data-index="${i}">
-         <span><b>${e.name}</b><small>${explain[i]}</small></span><span class="year"></span><strong></strong></label>`
+         <span><b>${e.name}</b><small>${gulf && i===4?"Spawning weight and proportion mature":explain[i]}</small></span><span class="year"></span><strong></strong></label>`
       ).join("");
     }
     Array.from($("switches").children).forEach((label, i) => {
@@ -254,6 +260,64 @@
   let area = q.get("area") === "bsai" ? "bsai" : "goa";
   let stock = q.get("stock") || "Pollock";
   let period = allowed(["first","second","adjacent"],"period");
+  const goaAge = {...ageTypes, maturity:["Maturity","Proportion mature","maturity","fraction",3]};
+  let panel = allowed(["waterfall","impact","ramp","ages","swap"],"panel");
+  let measure = allowed(Object.keys(goaAge),"measure");
+  const isGoa = () => view==="species" && bio && stock==="Pollock" && area==="goa" && period!=="adjacent";
+  $("goanav").onclick = e => {
+    if (e.target.dataset.panel) { panel=e.target.dataset.panel; render(); }
+  };
+  function goaPanel(g,k) {
+    const a=g.runs[0], b=g.runs[127], swap=panel==="swap";
+    $("goanav").hidden=false;
+    $("goanav").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",el.dataset.panel===panel));
+    $("app").querySelector(".eyebrow").textContent="Gulf of Alaska pollock / 2024 & 2026 assessments";
+    $("mix").hidden=!swap; $("chart").hidden=swap;
+    if(swap){
+      const r=g.runs[mask], delta=r.ABC-a.ABC;
+      $("numbers").children[2].innerHTML=`<span>Selected inputs</span><strong>${n(r.ABC,2)} kt</strong>`;
+      $("numbers").lastElementChild.innerHTML=`<span>From 2024 inputs</span><strong class="${tone(delta)}">${signed(delta,2)} kt</strong>`;
+      switches();
+      $("other").textContent=`B40% ${n(r.B40)} kt · SSB ${n(r.SSB)} kt · SSB/B40% ${n(100*r.ratio)}% · F/F40% ${n(100*r.multiplier)}% · Ramp ${signed(r.ramp,2)} kt`;
+      return;
+    }
+    if(panel==="impact") return;
+    const key=panel==="ages"?measure:panel;
+    let title="Seven input contributions", note="Order-averaged contributions. Mature weight combines spawning weight and maturity.";
+    if(panel==="ramp"){
+      title="Tier 3 ramp and B40%";
+      note="Each point uses its own B40%. The ramp difference is already included in the seven contributions.";
+      const rec=.2*(b.R-a.R)*(a.SPR0+b.SPR0), spr=b.B40-a.B40-rec;
+      $("units").textContent="Tier 3 fishing rate relative to F40%";
+      $("legend").innerHTML='<i class="old"></i>2024 inputs <i class="pos"></i>2026 inputs';
+      $("insight").innerHTML=`<b>Change at full F40% ${signed(b.full-a.full,2)} kt · Change from ramp ${signed(b.ramp-a.ramp,2)} kt</b><br>
+        At each projected population, the ramp reduces catch by ${n(-a.ramp,2)} and ${n(-b.ramp,2)} kt respectively. These two changes sum to the reconstructed ABC change. The seven inputs already include the ramp response.<br><br>
+        <b>B40% rose from ${n(a.B40)} to ${n(b.B40)} kt.</b> Mean recruitment contributed ${signed(rec,2)} kt and unfished spawning biomass per recruit contributed ${signed(spr,2)} kt. These are biomass changes, separate from catch.`;
+      const rows=[["Mean recruitment (million)","R",0],["Unfished spawning kg per recruit","SPR0",5],["B40% (kt)","B40",2],["SSB at ABC (kt)","SSB",2],["SSB / B40%","ratio",4],["F40%","F40",4],["F at ABC","F_ABC",4],["F / F40%","multiplier",4],["Catch at full F40% (kt)","full",3],["Ramp effect (kt)","ramp",3],["Maximum ABC (kt)","ABC",3]];
+      table(["Quantity",2024+k,2026+k,"Change"],rows.map(([l,x,d])=>[l,n(a[x],d),n(b[x],d),signed(b[x]-a[x],d)]));
+      currentCSV=rows.map(([quantity,x])=>({quantity,from:2024+k,to:2026+k,old:a[x],updated:b[x],change:b[x]-a[x],B40_recruitment_effect_kt:rec,B40_spr_effect_kt:spr}));
+    } else if(panel==="ages"){
+      const [label,units,x,unit,dp]=goaAge[key], scale=x==="N"?1000:1;
+      title=label+" · ages 1–10+";
+      note="Blue represents 2024 inputs and teal 2026 inputs. Age 10+ includes older fish.";
+      $("controls").insertAdjacentHTML("beforeend",'<select aria-label="GOA age measure" id="goa-age"></select>');
+      const select=document.getElementById("goa-age");
+      for(const [v,[name]] of Object.entries(goaAge))select.add(new Option(name,v));
+      select.value=measure;
+      $("units").textContent=units;
+      if(key!=="age_delta") $("legend").innerHTML='<i class="old"></i>2024 inputs <i class="pos"></i>2026 inputs';
+      else note="Changes in projected catch at maximum ABC. Age 10+ includes older fish.";
+      const d=g.ages.map(r=>r.abc_new-r.abc_old), ageLabel=i=>i===9?"10+":i+1;
+      $("insight").textContent=`The largest loss in catch at maximum ABC is at age ${ageLabel(d.indexOf(Math.min(...d)))} (${signed(Math.min(...d),2)} kt). The age contributions sum to ${signed(b.ABC-a.ABC,2)} kt across all inputs. Age 10+ includes all older fish.`;
+      table(["Age",2024+k+" ("+unit+")",2026+k+" ("+unit+")","Change"],g.ages.map((r,i)=>[ageLabel(i),n(r[x+"_old"]/scale,dp),n(r[x+"_new"]/scale,dp),signed((r[x+"_new"]-r[x+"_old"])/scale,dp)]));
+      currentCSV=g.ages.map((r,i)=>({from:2024+k,to:2026+k,age:ageLabel(i),measure:label,unit,old:r[x+"_old"]/scale,updated:r[x+"_new"]/scale,change:(r[x+"_new"]-r[x+"_old"])/scale}));
+    } else $("units").textContent="Reconstructed maximum ABC (kt)";
+    currentTitle="GOA pollock W/C/WYK · "+caseLabels[period]+" · "+title;
+    currentSVG=exportFigure(g.charts[key],currentTitle,$("units").textContent+" · Rounded SAFE inputs",note);
+    $("img").src=imgURI((narrow.matches?g.mobile:g.charts)[key]); $("img").alt=currentTitle;
+    currentFile="goa-pollock-"+period+"-"+key;
+  }
+
   function goaBreakdown() {
     const g = goa[period], [a,b] = g.model, [old,now] = g.reported;
     const gap = now-old-(b-a);
@@ -274,6 +338,7 @@
     currentFile="goa-pollock-"+period+"-decomposition";
     currentCSV=g.labels.map((input,i)=>({input,contribution_kt:g.effects[i],from:2024+k,to:2026+k,model_old_kt:a,model_new_kt:b,reported_old_kt:old,reported_new_kt:now,replay_gap_kt:gap,seo_change_kt:-4.049}));
     table(["Projection input","Change (kt)"],[...currentCSV.map(r=>[r.input,signed(r.contribution_kt,3)]),["Reconstructed change",signed(b-a,3)],["Replay difference",signed(gap,3)],["Reported W/C/WYK",signed(now-old,3)],["Southeast Outside","−4.049"],["GOA total",signed(now-old-4.049,3)]]);
+    goaPanel(g,k);
   }
 
   let bio = q.get("bio")==="1";
@@ -306,7 +371,7 @@
     }
     $("units").textContent = "Reported ABC (metric tons)";
     $("legend").innerHTML = '<i class="old"></i>2024 cycle <i class="pos"></i>2026 Council';
-    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>GOA pollock has a seven-factor reconstruction for matched horizons. Age profiles and input swaps cover EBS pollock.</p>";
+    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>GOA pollock has a seven-factor reconstruction for matched horizons. Select the breakdown for age profiles, input swaps and the Tier 3 ramp.</p>";
     const steps = v.slice(i+1,j+1).map((y,k)=>[2025+i+k,2026+i+k,y-v[i+k]]);
     $("insight").innerHTML = "<b>"+caseLabels[period]+" in two-year advice</b><br>"+steps.map(([from,to,d])=>from+" → "+to+" ("+(from===2026?"between cycles":"within cycle")+")  <b>"+signed(d,0)+" t</b>").join(" &nbsp; · &nbsp; ");
     $("note").textContent = "2025–26 specifications from the 2024 cycle · 2027–28 Council recommendations · Alaska-wide sablefish appears in both regions.";
@@ -325,6 +390,7 @@
     if (calendar() && chart === "time") chart = "waterfall";
     const active = document.activeElement;
     $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+    $("goanav").hidden=true;
     $("filter").hidden = view !== "species";
     if (view !== "species") { options(); metrics(); }
     $("mix").hidden = view !== "inputs"; $("chart").hidden = view === "inputs";
@@ -332,7 +398,7 @@
     if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.dataset.chart) $("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.id === "abc-age") $("age").focus({preventScroll:true});
-    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, bio:Number(bio)});
+    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, bio:Number(bio),panel,measure});
     try { history.replaceState(null, "", "#" + params); } catch { /* Some local viewers restrict file history. */ }
   }
   function save(text, name, type) {
@@ -361,12 +427,14 @@
   });
   $("small").onchange = e => choose(e.target.value);
   $("controls").onclick = e => { if (e.target.dataset.chart) { chart = e.target.dataset.chart; render(); } };
-  $("controls").onchange = e => { age = e.target.value; render(); };
+  $("controls").onchange = e => { if(e.target.id==="goa-age") measure=e.target.value; else age = e.target.value; render(); };
   $("switches").onchange = e => { mask ^= (1 << +e.target.dataset.index); render(); };
   $("mix").onclick = e => { if (e.target.dataset.mask !== undefined) { mask = +e.target.dataset.mask; render(); } };
   $("svg").onclick = () => save(currentSVG, currentFile + ".svg", "image/svg+xml;charset=utf-8");
   $("csv").onclick = () => csv(currentCSV, currentFile);
   document.getElementById("download-grid").onclick = () => {
+    if(isGoa()) return csv(goa[period].runs.map(r=>({period,selected:r.mask===mask,...r,
+      ...Object.fromEntries(goa[period].labels.map((label,i)=>[label,bitOn(r.mask,i)?2026:2024]))})), "goa-pollock-"+period+"-runs");
     const { grid, meta, effects } = cases[id];
     csv(grid.map(r => ({comparison:id, old_target_year:meta.old, new_target_year:meta.new, hypothetical_2024_extension:calendar(),
       mask:r.mask, selected:mask === r.mask,

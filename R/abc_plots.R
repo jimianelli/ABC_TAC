@@ -75,6 +75,7 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
   )
   short <- c("Age-3+\nnumbers", "Age\nmix", "Selectivity", "Fishery\nweight", "Spawning\nweight",
              "Mean\nrecruitment", "Assumed\ncatch")
+  if (isTRUE(case$goa)) short[5] <- "Mature\nweight"
   ends <- if (spec$old == spec$new) c("2024\nextended", "2026\ninputs") else
     c(paste0(spec$old, "\nABC"), paste0(spec$new, "\nABC"))
   labels <- c(ends[1], short, ends[2])
@@ -100,6 +101,7 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
     span <- max(d$end)
     ticks <- pretty(c(0, span), n = 3)
     if (is.null(continuation)) labels <- c(ends[1], unname(abc_labels), ends[2])
+    if (isTRUE(case$goa)) labels[6] <- "Mature weight"
     return(ggplot(d) + abc_theme() +
       theme(panel.grid.major.x = element_line(colour = abc_rule, linewidth = .35),
             axis.text.y = element_text(size = 11.5, colour = abc_ink, lineheight = .96)) +
@@ -166,6 +168,7 @@ abc_impact <- function(labels, values, digits = 1, region = FALSE, compact = FAL
 }
 
 abc_at_age <- function(ages, what) {
+  last <- nrow(ages)
   data <- ages |>
     select(age, starts_with(paste0(what, "_"))) |>
     pivot_longer(-age, names_to = c("metric", "vintage"), names_sep = "_", values_to = "value") |>
@@ -177,7 +180,7 @@ abc_at_age <- function(ages, what) {
     theme(panel.grid.major.y = element_line(colour = abc_rule, linewidth = .35)) +
     scale_fill_manual(values = c(abc_old, abc_new)) +
     scale_colour_manual(values = c(abc_old, abc_new)) +
-    scale_x_continuous(breaks = 1:15, labels = c(1:14, "15+"), limits = c(.4, 15.6), expand = c(0, 0)) +
+    scale_x_continuous(breaks = seq_len(last), labels = c(seq_len(last-1), paste0(last,"+")), limits = c(.4, last+.6), expand = c(0, 0)) +
     scale_y_continuous(expand = expansion(mult = c(0, .09)), limits = c(0, NA)) +
     labs(x = "Age (years)") + theme(axis.title.x = element_text(size = 11, margin = margin(t = 7), colour = abc_grey))
   if (is_bar) {
