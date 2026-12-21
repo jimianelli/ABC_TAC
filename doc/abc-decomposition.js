@@ -284,6 +284,7 @@
 
   let area = q.get("area") === "bsai" ? "bsai" : "goa";
   let stock = q.get("stock") || "Pollock";
+  let breakdown = q.get("breakdown") !== "0";
   let period = allowed(["first","second","adjacent"],"period");
   const goaAge = {...ageTypes, maturity:["Maturity","Proportion mature","maturity","fraction",3]};
   let panel = allowed(["waterfall","impact","ramp","ages","swap"],"panel");
@@ -388,15 +389,24 @@
       <div><span>Council · ${2025+j}</span><strong>${n(b,0)} <small>t</small></strong></div>
       <div class="net"><span>Net change</span><strong class="${tone(diff)}">${signed(diff,0)} <small>t</small> <em>${a?signed(100*diff/a)+"%":"—"}</em></strong></div>`;
     $("controls").innerHTML = "<h2>"+label+"</h2>";
-    if (eligible) {
+    if (eligible || (area==="bsai" && stock==="EBS pollock")) {
       const btn=document.createElement("button");
       btn.textContent="Seven-factor breakdown";
-      btn.onclick=()=>{bio=true;render();};
+      btn.onclick=()=>{
+        if (eligible) bio=true;
+        else {view="drivers";id=period;chart="waterfall";}
+        render();
+      };
       $("controls").append(btn);
     }
+    const toggle=document.createElement("button");
+    toggle.id="abc-limit-toggle";
+    toggle.textContent=breakdown?"Show yearly values":"Show ABC breakdown";
+    toggle.onclick=()=>{breakdown=!breakdown;render();};
+    $("controls").append(toggle);
     $("units").textContent = "Reported ABC (metric tons)";
     $("legend").innerHTML = '<i class="old"></i>2024 cycle <i class="pos"></i>2026 Council';
-    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>GOA pollock has a seven-factor reconstruction for matched horizons. Select the breakdown for age profiles, input swaps and the Tier 3 ramp.</p>";
+    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>EBS and GOA pollock have seven-factor projections for matched horizons. Select the breakdown for age profiles, input swaps and the Tier 3 ramp.</p>";
     const steps = v.slice(i+1,j+1).map((y,k)=>[2025+i+k,2026+i+k,y-v[i+k]]);
     $("insight").innerHTML = "<b>"+caseLabels[period]+" in two-year advice</b><br>"+steps.map(([from,to,d])=>from+" → "+to+" ("+(from===2026?"between cycles":"within cycle")+")  <b>"+signed(d,0)+" t</b>").join(" &nbsp; · &nbsp; ");
     $("note").textContent = "2025–26 specifications from the 2024 cycle · 2027–28 Council recommendations · Alaska-wide sablefish appears in both regions.";
@@ -405,6 +415,20 @@
     $("img").src = imgURI(item.plot); $("img").alt = currentTitle;
     currentFile = "abc-"+area+"-"+stock.replace(/[^a-z0-9]+/gi,"-")+"-"+period;
     currentCSV = v.map((abc,k)=>({region:area.toUpperCase(),stock,cycle:k<2?2024:2026,year:2025+k,abc_t:abc,change_from_previous_t:k?abc-v[k-1]:"",selected_from:2025+i,selected_to:2025+j,net_t:diff}));
+    if (breakdown) {
+      const ofl=item.ofl, gap=ofl.map((o,k)=>o-v[k]);
+      const limit=ofl[j]-ofl[i], effect=gap[i]-gap[j];
+      $("context").innerHTML="<h3>Reading the steps</h3><p>The gap is the overfishing limit (OFL) minus ABC. A wider gap lowers ABC at a given OFL. A narrower gap raises it.</p><p>This accounts for changes in reported limits. Identifying biological drivers requires stock-specific projections, available here for EBS and GOA pollock at matched horizons.</p>";
+      $("legend").textContent="ABC change = OFL change − change in gap";
+      $("insight").textContent="OFL change "+signed(limit,0)+" t   ·   Gap effect "+signed(effect,0)+" t   ·   ABC change "+signed(diff,0)+" t";
+      currentFile+="-breakdown";
+      currentSVG=exportFigure(item.bridges[period],currentTitle,"Metric tons · Gap effect = earlier gap minus later gap","March 2025 specifications and December 2026 Council recommendations");
+      $("img").src=imgURI(item.bridges[period]);
+      currentCSV=[i,j].map(k=>({region:area,stock,year:2025+k,ofl_t:ofl[k],gap_t:gap[k],abc_t:v[k],
+        ofl_change_t:k===j?limit:"",gap_effect_t:k===j?effect:"",abc_change_t:k===j?diff:""}));
+      table(["Year","OFL (t)","Gap (t)","ABC (t)"],currentCSV.map(r=>[r.year,n(r.ofl_t,0),n(r.gap_t,0),n(r.abc_t,0)]));
+      return;
+    }
     table(["Fishing year","Cycle","ABC (t)","Annual change (t)"],currentCSV.map(r=>[r.year,r.cycle,n(r.abc_t,0),r.year===2025?"—":signed(r.change_from_previous_t,0)]));
   }
   $("area").onchange = e => {area=e.target.value;render();};
@@ -423,7 +447,7 @@
     if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.dataset.chart) $("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.id === "abc-age") $("age").focus({preventScroll:true});
-    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, bio:Number(bio),panel,measure});
+    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure});
     try { history.replaceState(null, "", "#" + params); } catch { /* Some local viewers restrict file history. */ }
   }
   function save(text, name, type) {

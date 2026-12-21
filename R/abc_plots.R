@@ -118,6 +118,10 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
       scale_x_continuous(breaks = ticks[ticks <= span * 1.04], labels = scales::label_comma(),
                          limits = c(0, 1.4 * span), expand = c(0, 0)))
   }
+  abc_vertical_steps(d, labels)
+}
+
+abc_vertical_steps <- function(d, labels) {
   pad <- max(d$end) * .057
   ticks <- pretty(c(0, max(d$end)), n = 5)
   ggplot(d) + abc_theme() +
@@ -135,7 +139,7 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
     scale_colour_identity() + scale_fill_identity() +
     scale_x_continuous(breaks = d$i, labels = labels, limits = c(.46, nrow(d) + .54), expand = c(0, 0)) +
     scale_y_continuous(breaks = ticks, labels = scales::label_comma(accuracy = 1),
-                       limits = c(0, max(d$end) + 2.1 * pad), expand = c(0, 0))
+                       limits = c(min(0, d$end[d$below] - 2 * pad), max(d$end) + 2.1 * pad), expand = c(0, 0))
 }
 
 # Signed effects with a common zero line, plus a separate aligned value column.
@@ -259,7 +263,20 @@ abc_stock_views <- function(regions) {
         scale_fill_manual(values = c(abc_old, abc_new)) +
         scale_x_continuous(breaks = d$year, labels = as.character(d$year)) +
         scale_y_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0,.16)))
-      list(stock = r$stock, values = y, plot = abc_svg(p,7.3,3.55))
+      ofl <- c(r$old_ofl_t1,r$old_ofl_t2,r$new_ofl_t1,r$new_ofl_t2)
+      stopifnot(all(ofl >= y))
+      bridges <- map(list(first=c(1,3), second=c(2,4), adjacent=c(2,3)), function(idx) {
+        x <- y[idx]
+        effects <- c(diff(ofl[idx]), -diff(ofl[idx] - x))
+        stopifnot(sum(effects) == diff(x))
+        mid <- x[1] + effects[1]
+        steps <- tibble(i=1:4, begin=c(0,x[1],mid,0), end=c(x[1],mid,x[2],x[2]),
+                        label=c(abc_number(x[1],0),abc_sign(effects,0),abc_number(x[2],0)),
+                        colour=c(abc_ink,abc_directions(effects),abc_ink), below=end < begin)
+        labs <- c(paste(2024+idx[1],"ABC"),"OFL change","Gap effect",paste(2024+idx[2],"ABC"))
+        abc_svg(abc_vertical_steps(steps,labs),7.3,3.55)
+      })
+      list(stock = r$stock, values = y, ofl = ofl, bridges = bridges, plot = abc_svg(p,7.3,3.55))
     })
   }) |> setNames(c("goa","bsai"))
 }

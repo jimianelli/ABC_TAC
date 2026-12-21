@@ -26,7 +26,7 @@ stocks <- specs |>
            (Series == "Council" & Year %in% 2027:2028),
          (Region == "GOA" & Area == "Total") |
            (Region == "BSAI" & (Area %in% c("BSAI", "BSAI/GOA") | Species == "Pollock"))) |>
-  transmute(region = Region, year = Year, ABC, stock = case_when(
+  transmute(region = Region, year = Year, ABC, OFL, stock = case_when(
     Region == "BSAI" & Species == "Pollock" ~ paste(Area, "pollock"),
     Species == "Sablefish" ~ "Sablefish (Alaska-wide)",
     Species == "Northern rock sole" ~ "Rock sole", # includes southern rock sole
@@ -40,7 +40,7 @@ stocks <- specs |>
 # Pacific cod from 30,193 to 41,520 t and would change the comparison.
 pilot <- read_csv(file.path(data_dir, "GOA_OFL_ABC_TAC_2yr.csv"),
                   col_types = cols_only(AssmentYr = "i", ProjYear = "i", lag = "i",
-                                        Species = "c", Area = "c", ABC = "c"))
+                                        Species = "c", Area = "c", OFL = "c", ABC = "c"))
 stop_for_problems(pilot)
 goa2 <- pilot |>
   filter(AssmentYr == 2025L, ProjYear == 2026L, lag == 2L,
@@ -50,19 +50,19 @@ goa2 <- pilot |>
     Species == "Sablefish" ~ "Sablefish (Alaska-wide)",
     Species %in% c("Big skate", "Longnose skate") ~ paste0(Species, "s"),
     TRUE ~ stringr::str_to_sentence(Species)
-  ), ABC = parse_double(gsub(",", "", ABC, fixed = TRUE)))
+  ), OFL = parse_double(gsub(",", "", OFL, fixed = TRUE)), ABC = parse_double(gsub(",", "", ABC, fixed = TRUE)))
 stopifnot(nrow(goa2) == 23L, !anyDuplicated(goa2[c("stock", "Area")]),
           setequal(goa2$ABC[goa2$stock == "Demersal shelf rockfish"], c(271, 394)),
           identical(goa2$ABC[goa2$stock == "Pacific cod"], 30193))
 all_stocks <- goa2 |>
-  summarise(region = "GOA", year = 2026L, ABC = sum(ABC), .by = stock) |>
+  summarise(region = "GOA", year = 2026L, ABC = sum(ABC), OFL = sum(OFL), .by = stock) |>
   bind_rows(stocks)
 
 comparisons <- all_stocks |>
   filter(year < 2027L) |>
-  transmute(region, stock, old_year = year, new_year = year + 2L, old_t = ABC) |>
+  transmute(region, stock, old_year = year, new_year = year + 2L, old_t = ABC, old_ofl_t = OFL) |>
   full_join(all_stocks |> filter(year >= 2027L) |>
-              transmute(region, stock, new_year = year, new_t = ABC),
+              transmute(region, stock, new_year = year, new_t = ABC, new_ofl_t = OFL),
             by = c("region", "stock", "new_year"), relationship = "one-to-one") |>
   mutate(id = paste0(tolower(region), old_year - 2024L), .before = 1) |>
   arrange(id, desc(abs(new_t - old_t)), stock)
@@ -71,6 +71,7 @@ comparisons <- all_stocks |>
 totals <- comparisons |>
   summarise(stocks = n(), old_t = sum(old_t), new_t = sum(new_t), .by = id) |>
   arrange(id)
+stopifnot(all(comparisons$old_ofl_t >= comparisons$old_t), all(comparisons$new_ofl_t >= comparisons$new_t))
 stopifnot(!anyNA(comparisons), !anyDuplicated(comparisons[c("id", "stock")]),
           identical(totals$id, c("bsai1", "bsai2", "goa1", "goa2")),
           all(totals$stocks == 22L),

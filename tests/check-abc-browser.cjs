@@ -90,9 +90,15 @@ async function check() {
       assert.equal(stocks.length,22);
       for (const stock of stocks) {
         await p.selectOption("#abc-stock",stock);
-        await picture(4,stock);
+        for (const period of ["first","second","adjacent"]) {
+          await p.selectOption("#abc-period",period);
+          await picture(2,stock);
+          assert((await p.innerText("#abc-insight")).includes("Gap effect"));
+        }
       }
     }
+    await p.click("#abc-limit-toggle");
+    await picture(4,"");
     await view("drivers");
     await p.click("#abc-methods");
     assert.equal(await p.locator("#abcsummary tbody tr").count(), 5);
