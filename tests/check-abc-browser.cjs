@@ -102,6 +102,15 @@ async function check() {
       await view("drivers");
       for (const id of Object.keys(expected)) {
         await choice(id);
+        await p.click('[data-chart="ramp"]');
+        const both = ["first","second"].includes(id);
+        await picture(both ? 22 : 11, both ? "EBS and GOA" : "EBS pollock");
+        assert((await p.innerText("#abc-insight")).includes("2,463.28"));
+        if (both) {
+          assert((await p.innerText("#abc-insight")).includes(id==="first" ? "−6.54" : "−14.54"));
+          assert.equal((await download("abc-csv")).split("\n").length,23);
+          await shot("comparison-"+id+width);
+        }
         for (const mode of (id.startsWith("y") ? ["waterfall","impact"] : ["waterfall","impact","time"])) {
           await p.click(`[data-chart="${mode}"]`);
           await picture(mode==="time"?2:8, expected[id]);

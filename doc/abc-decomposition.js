@@ -14,7 +14,7 @@
   const q = new URLSearchParams(location.hash.substring(1));
   const allowed = (list, key) => list.includes(q.get(key)) ? q.get(key) : list[0];
   let view = allowed(views, "view"), id = allowed(Object.keys(cases), "case"),
-      region = allowed(Object.keys(regions), "region"), chart = allowed(["waterfall", "impact", "time"], "chart"),
+      region = allowed(Object.keys(regions), "region"), chart = allowed(["waterfall", "impact", "time","ramp"], "chart"),
       age = allowed(Object.keys(ageTypes), "age"), mask = Number(q.get("mask"));
   if (!Number.isInteger(mask) || mask < 0 || mask > 127) mask = 0;
   let currentSVG, currentTitle, currentCSV, currentFile;
@@ -159,6 +159,7 @@
     if (view === "drivers") {
       const modes = [["waterfall","Waterfall"],["impact","Contributions"]];
       if (!calendar()) modes.push(["time","Time & inputs"]);
+      modes.push(["ramp","Ramp & B40%"]);
       $("controls").innerHTML = modes.map(([key, label]) =>
         `<button type="button" data-chart="${key}" aria-pressed="${key === chart}">${label}</button>`).join("");
       svg = plots[chart];
@@ -182,6 +183,30 @@
           hypothetical_2024_extension:true, hypothetical_extended_baseline_kt:baseline}));
         subtitle = "Passage of time under 2024 assumptions, then updated inputs for " + meta.new + "  ·  Maximum ABC (kt)";
         footer = "Scenario 2  /  The middle column extends the older inputs at 1,350 kt of annual catch and fixed mean recruitment.";
+      }
+      if (chart === "ramp") {
+        const matched = ["first","second"].includes(id);
+        const sets = [["EBS",grid]];
+        if (matched) sets.push(["GOA W/C/WYK",goa[id].runs]);
+        currentTitle = (matched ? "EBS and GOA pollock" : "EBS pollock")+" · Tier 3 ramp · "+(calendar()?meta.new+" extended baseline":caseLabels[id]);
+        units="Tier 3 fishing rate relative to F40%";
+        subtitle="Each point uses the stock’s own B40% and F40% for that assessment.";
+        footer="Fixed mean recruitment. The ramp effect is included in the seven input contributions.";
+        $("legend").innerHTML='<i class="old"></i>'+oldLabel+' <i class="pos"></i>2026 inputs';
+        $("context").innerHTML="<h3>"+meta.label+"</h3><p>The shaded area shows the ramp. Above B40%, the fishing rate stays at F40%. The totals above the plot are for EBS pollock.</p><p>Choose the first or second projection year to compare stocks. GOA uses rounded SAFE inputs and excludes Southeast Outside.</p>";
+        const rows=[["Mean recruitment (million)","R",0],["Unfished spawning kg per recruit","SPR0",5],["B40% (kt)","B40",2],["SSB at ABC (kt)","ssb",2],["SSB / B40%","ratio",4],["F40%","F40",4],["F at ABC","F_ABC",4],["F / F40%","multiplier",4],["Catch at full F40% (kt)","full",3],["Ramp effect (kt)","ramp",3],["Maximum ABC (kt)","ABC",3]];
+        const display=[];
+        currentCSV=[];
+        caption=sets.map(([stock,runs])=>{
+          const [a,b]=[runs[0],runs[127]].map(r=>({...r,ssb:r.SSB_ABC??r.SSB}));
+          const rec=.2*(b.R-a.R)*(a.SPR0+b.SPR0), spr=b.B40-a.B40-rec;
+          for(const [quantity,key,dp] of rows){
+            display.push([stock+" · "+quantity,n(a[key],dp),n(b[key],dp),signed(b[key]-a[key],dp)]);
+            currentCSV.push({...info,stock,quantity,old:a[key],updated:b[key],change:b[key]-a[key],B40_recruitment_effect_kt:rec,B40_spr_effect_kt:spr});
+          }
+          return `<b>${stock}</b> · SSB moved from ${n(100*a.ratio)}% to ${n(100*b.ratio)}% of B40%. The ABC change combines ${signed(b.full-a.full,2)} kt at full F40% and ${signed(b.ramp-a.ramp,2)} kt from the ramp.<br>B40% moved from ${n(a.B40,2)} to ${n(b.B40,2)} kt. Mean recruitment contributed ${signed(rec,2)} kt and spawning biomass per recruit contributed ${signed(spr,2)} kt.`;
+        }).join("<br><br>")+"<br><br>The seven contributions already include the ramp response. B40% changes measure biomass, separate from catch.";
+        table(["Quantity",oldLabel+" · "+meta.old,"2026 inputs · "+meta.new,"Change"],display);
       }
       currentFile += chart;
     } else if (view === "age") {
@@ -253,7 +278,7 @@
       const value = label.querySelector("strong");
       value.textContent = signed(flip) + " kt"; value.className = tone(flip);
     });
-    $("other").textContent = `Spawning biomass ${n(here.SSB)} kt  ·  F at maximum ABC ${n(here.F_ABC, 3)} per year`;
+    if (!gulf) $("other").textContent = `SSB at expected catch ${n(here.SSB)} kt · SSB at ABC ${n(here.SSB_ABC)} kt · B40% ${n(here.B40)} kt · SSB at ABC / B40% ${n(100*here.ratio)}% · F at ABC ${n(here.F_ABC,3)} · F/F40% ${n(100*here.multiplier)}% · Ramp ${signed(here.ramp,2)} kt`;
     $("mix").querySelectorAll("[data-mask]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.mask === mask));
   }
 
@@ -440,7 +465,7 @@
       mask:r.mask, selected:mask === r.mask,
       ...Object.fromEntries(effects.map((e,i) => [e.factor+"_vintage", bitOn(r.mask,i) ? 2026 : 2024])),
       maximum_ABC_kt:r.ABC, OFL_kt:r.OFL, female_SSB_kt:r.SSB, F40:r.F40, F_ABC:r.F_ABC,
-      age3plus_biomass_common_weights_kt:r.B3_population})), "ebs-pollock-" + id + "-combinations");
+      SSB_at_ABC_kt:r.SSB_ABC,B40_kt:r.B40,SSB_over_B40:r.ratio,F_over_F40:r.multiplier,catch_at_F40_kt:r.full,ramp_effect_kt:r.ramp,mean_recruitment_million:r.R,SPR0_kg:r.SPR0,age3plus_biomass_common_weights_kt:r.B3_population})), "ebs-pollock-" + id + "-combinations");
   };
   $("zoom").onclick = $("figure").onclick = () => {
     $("zoom-title").textContent = "Chart preview";

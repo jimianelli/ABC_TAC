@@ -88,3 +88,18 @@ for (v in views) {
             max(abs(c(sum(v$ages$abc_old),sum(v$ages$abc_new))-v$model))<1e-8)
 }
 cat("PASS | 256 GOA projections, B40, fishing rates, age totals and ramp effects\n")
+
+for (obj in x) {
+  d <- obj$grid
+  e <- d[c(1,128),]
+  rec <- .2*diff(e$R)*sum(e$SPR0)
+  spr <- .2*diff(e$SPR0)*sum(e$R)
+  stopifnot(all(d$ratio>.5),all(e$ratio>1),all(e$ramp==0),
+            max(abs(d$B40-.4*d$R*d$SPR0))<1e-8,
+            max(abs(d$SSB_ABC/d$B40-d$ratio))<1e-10,
+            max(abs(d$ABC-d$full-d$ramp))<1e-8,
+            max(abs(d$multiplier-d$F_ABC/d$F40))<1e-10,
+            abs(rec+spr-diff(e$B40))<1e-8)
+  cat(sprintf("EBS B40 %.3f -> %.3f kt | recruitment %+.3f | SPR %+.3f | SSB/B40 %.4f -> %.4f | %d mixed cases on ramp\n",
+              e$B40[1],e$B40[2],rec,spr,e$ratio[1],e$ratio[2],sum(d$ramp<0)))
+}

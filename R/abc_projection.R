@@ -102,6 +102,9 @@ abc_projections <- function(data_dir) {
         ABC = sum(abc_age), OFL = sum(catch_at_age(fo)),
         F40 = f40, F35 = f35, F_ABC = fa, F_OFL = fo,
         SSB = ssb(actual_f), B100 = b100,
+        SSB_ABC = ssb(fa), B40 = .4*b100, SPR0 = unfished, R = x$recruitment,
+        ratio = ssb(fa)/(.4*b100), multiplier = fa/f40,
+        full = sum(catch_at_age(f40)), ramp = sum(abc_age)-sum(catch_at_age(f40)),
         B3_population = sum(n[age3plus] * age$population_weight[age3plus]),
         B3_fishery = sum(n[age3plus] * x$fishery_weight[age3plus]),
         F_actual = actual_f, Catch = sum(catch_at_age(actual_f)), sumN = sum(n)

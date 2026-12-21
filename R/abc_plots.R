@@ -220,7 +220,7 @@ abc_case_data <- function(case, id, all_cases) {
     compact$time <- abc_svg(abc_waterfall(case, spec, baseline, compact = TRUE), 5.25, 3.6)
   }
   compact[age_vars] <- map(age_vars, ~abc_svg(abc_at_age(ages, .x), 5.25, 3.75))
-  list(compact = compact, meta = as.list(spec), grid = case$grid |> select(mask, ABC, OFL, SSB, F40, F_ABC, B3_population),
+  list(compact = compact, meta = as.list(spec), grid = case$grid |> select(mask, ABC, OFL, SSB, F40, F_ABC, B3_population, SSB_ABC, B40, SPR0, R, ratio, multiplier, full, ramp),
        effects = effects, ages = ages, plots = plots)
 }
 
@@ -262,4 +262,37 @@ abc_stock_views <- function(regions) {
       list(stock = r$stock, values = y, plot = abc_svg(p,7.3,3.55))
     })
   }) |> setNames(c("goa","bsai"))
+}
+
+# Plot the same control-rule segment on identical scales in each panel.
+abc_ramp_views <- function(cases, goa) {
+  imap(cases, function(obj, id) {
+    points <- function(grid, stock) {
+      grid[c(1,128),] |>
+        transmute(stock = stock, ratio, multiplier, vintage = c("2024","2026"),
+                  label_y = multiplier + c(.066,-.066))
+    }
+    d <- points(obj$grid, "Eastern Bering Sea")
+    if (id %in% names(goa))
+      d <- bind_rows(d, points(goa[[id]]$runs, "GOA · W/C/WYK"))
+    stopifnot(all(between(d$ratio,.71,1.42)),all(between(d$multiplier,.69,1)))
+    draw <- function(small) {
+      p <- ggplot(d,aes(ratio,multiplier)) + abc_theme() +
+        annotate("rect",xmin=.65,xmax=1,ymin=.61,ymax=1.13,fill="#E7F4F1") +
+        annotate("line",x=c(.65,1,1.5),y=c(.60/.95,1,1),colour=abc_ink,linewidth=1) +
+        geom_vline(xintercept=1,linetype=2,colour=abc_grey) +
+        geom_point(aes(colour=vintage),size=3.7) +
+        geom_text(aes(y=label_y,colour=vintage,label=vintage),fontface="bold",size=4) +
+        scale_colour_manual(values=c(abc_old,abc_new)) +
+        scale_x_continuous("Spawning biomass at ABC / B40%",limits=c(.65,1.5),
+                           breaks=c(.7,.85,1,1.15,1.30,1.45),labels=scales::percent) +
+        scale_y_continuous("Fishing rate / F40%",limits=c(.61,1.13),labels=scales::percent) +
+        facet_wrap(~stock,ncol=if (small) 1 else 2) +
+        theme(axis.title=element_text(size=12,colour=abc_ink),
+              strip.text=element_text(size=13,face="bold",colour=abc_ink),
+              strip.background=element_blank(), panel.grid.major=element_line(colour=abc_rule,linewidth=.3))
+      if(small) abc_svg(p,5.25,if(nrow(d)>2) 7 else 3.9) else abc_svg(p)
+    }
+    list(plot=draw(FALSE),compact=draw(TRUE))
+  })
 }
