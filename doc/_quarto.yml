@@ -6,6 +6,7 @@ project:
   render:
     - index.qmd
     - time-series.qmd
+    - abc-decomposition.qmd
     - stoplight_criteria_framework.qmd
     - rovellini-goa-oy-cap.qmd
   resources:
@@ -21,6 +22,8 @@ website:
         text: Home
       - href: time-series.qmd
         text: TAC, ABC & OFL
+      - href: abc-decomposition.qmd
+        text: ABC changes
       - href: stoplight_criteria_framework.qmd
         text: Stoplight Framework
       - href: rovellini-goa-oy-cap.qmd

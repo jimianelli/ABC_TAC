@@ -1,0 +1,352 @@
+(() => {
+  "use strict";
+  const $ = id => document.getElementById("abc-" + id);
+  const { cases, regions, species } = JSON.parse($("bundle").textContent);
+  const views = ["drivers", "age", "inputs", "stocks", "species"];
+  const ageTypes = {
+    abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
+    age_delta: ["Change in ABC", "Change in maximum ABC (kt)", "abc", "kt", 2],
+    N: ["Numbers at age", "Population (billions of fish)", "N", "billion fish", 3],
+    sel: ["Selectivity", "Relative selectivity (maximum = 1)", "sel", "relative", 4],
+    fish: ["Fishery weight", "Fishery weight (kg per fish)", "fish", "kg", 4],
+    spawn: ["Spawning weight", "Spawning weight (kg per fish)", "spawn", "kg", 4]
+  };
+  const q = new URLSearchParams(location.hash.substring(1));
+  const allowed = (list, key) => list.includes(q.get(key)) ? q.get(key) : list[0];
+  let view = allowed(views, "view"), id = allowed(Object.keys(cases), "case"),
+      region = allowed(Object.keys(regions), "region"), chart = allowed(["waterfall", "impact", "time"], "chart"),
+      age = allowed(Object.keys(ageTypes), "age"), mask = Number(q.get("mask"));
+  if (!Number.isInteger(mask) || mask < 0 || mask > 127) mask = 0;
+  let currentSVG, currentTitle, currentCSV, currentFile;
+  const n = (x, dp = 1) => x.toLocaleString("en-US", {minimumFractionDigits: dp, maximumFractionDigits: dp});
+  const signed = (x, dp = 1) => Math.abs(x) < 1e-8 ? "0" :
+    (x < 0 ? "−" : "+") + (Math.abs(x) < 0.5 * 10 ** -dp ? Math.abs(x).toPrecision(2) : n(Math.abs(x), dp));
+  const tone = x => Math.abs(x) < 1e-8 ? "" : x < 0 ? "down" : "up";
+  const sum = (rows, key) => rows.reduce((a, r) => a + r[key], 0);
+  const ages = a => a === 15 ? "15+" : a;
+  const total = (key, r) => sum(regions[r].rows, key);
+  const calendar = () => cases[id].meta.old === cases[id].meta.new;
+  const escapeXML = s => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const imgURI = s => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+  const stockTitle = r => r.startsWith("bsai") ? "Bering Sea & Aleutian Islands" : "Gulf of Alaska";
+  const bitOn = (m, i) => Boolean(m & (1 << i));
+  const caseLabels = {
+    first: "2025 → 2027", second: "2026 → 2028", adjacent: "2026 → 2027",
+    y2027: "2027 only", y2028: "2028 only",
+    bsai1: "2025 → 2027", bsai2: "2026 → 2028", goa1: "2025 → 2027", goa2: "2026 → 2028"
+  };
+  const notes = {
+    first: "Both are first-year projections. Two years of population change separate the starting points.",
+    second: "Each assessment projects one year forward from its starting population. Expected catch affects how many fish survive.",
+    adjacent: "Compare the 2024 assessment’s second year with the 2026 assessment’s first year. This is the change between consecutive fishing years.",
+    y2027: "The older baseline extends 2024 inputs through 2027, with annual catch of 1,350 kt and fixed mean recruitment.",
+    y2028: "The older baseline extends 2024 inputs through 2028, with annual catch of 1,350 kt and fixed mean recruitment."
+  };
+  const stories = {
+    first: "More fish, but a younger population",
+    second: "Higher numbers offset much of the decline",
+    adjacent: "Spawning biomass rose while maximum ABC fell",
+    y2027: "The comparison changes sign",
+    y2028: "More fish outweigh lower catch weight"
+  };
+  function options() {
+    const stocks = view === "stocks";
+    const groups = stocks ? [
+      ["Bering Sea & Aleutian Islands", ["bsai1", "bsai2"]], ["Gulf of Alaska", ["goa1", "goa2"]]
+    ] : [["Same forecast horizon", ["first", "second"]], ["Consecutive years", ["adjacent"]],
+         ["Same year · hypothetical", ["y2027", "y2028"]]];
+    const pick = stocks ? region : id;
+    $("case-title").textContent = stocks ? "Compare regions" : "Compare fishing years";
+    $("options").innerHTML = groups.map(([title, keys]) => `<div class="choice-group"><h3>${title}</h3>` +
+      keys.map(key => {
+        const delta = stocks ? total("change_t", key) / 1000 : cases[key].grid[127].ABC - cases[key].grid[0].ABC;
+        return `<button type="button" data-choice="${key}" aria-pressed="${pick === key}">
+          <span>${caseLabels[key]}</span><b class="${tone(delta)}">${signed(delta)} kt</b></button>`;
+      }).join("") + "</div>").join("");
+    $("small").innerHTML = groups.map(([title, keys]) =>
+      `<optgroup label="${title}">${keys.map(key =>
+        `<option value="${key}">${stocks ? regions[key].rows[0].region + " · " : ""}${caseLabels[key]}${key[0] === "y" ? " · hypothetical" : ""}</option>`
+      ).join("")}</optgroup>`).join("");
+    $("small").value = pick;
+    const tip = view === "drivers" && chart !== "time" ?
+      "Each contribution averages one input’s effect across all 5,040 orders. Use Swap inputs to try a specific combination." :
+      view === "inputs" ? "The effect of a switch depends on the other settings. Use the ABC breakdown for contributions that add to the net change." :
+      view === "age" ? "These profiles show the two projected populations in the selected fishing years. Age 15+ includes older fish." :
+      "The extension holds annual catch at 1,350 kt and recruitment at the 2024 mean. It is a hypothetical projection.";
+    $("context").innerHTML = stocks ?
+      `<h3>Reported ABC</h3><p>Compare the 2024 cycle with the December 2026 Council recommendations. Each total covers 22 categories.</p>
+       <p>Each region includes Alaska-wide sablefish. Adding the regions would count it twice.</p>` :
+      `<h3>${calendar() ? "An extended baseline" : cases[id].meta.label}</h3><p>${notes[id]}</p>
+       <p>${tip}</p>`;
+  }
+
+  function metrics() {
+    const { grid, meta } = cases[id], rows = regions[region].rows;
+    const stocks = view === "stocks", swap = view === "inputs";
+    const a = stocks ? total("old_t", region) : grid[0].ABC;
+    const b = stocks ? total("new_t", region) : grid[swap ? mask : 127].ABC;
+    const unit = stocks ? "t" : "kt", dp = stocks ? 0 : 1;
+    const from = stocks ? "2024 cycle · " + rows[0].old_year : (calendar() ? "2024 extended" : "2024 inputs") + " · " + meta.old;
+    const to = stocks ? "Council · " + rows[0].new_year : swap ? "Selected inputs" : "2026 inputs · " + meta.new;
+    $("app").querySelector(".mast h1").textContent = stocks ? "How regional ABC changed" : "How pollock ABC changed";
+    $("app").querySelector(".eyebrow").textContent = stocks ? "Alaska groundfish  /  2024 & 2026 cycles" : "Eastern Bering Sea pollock  /  2024 & 2026 assessments";
+    $("app").querySelector(".mast p").textContent = stocks ? "See each stock’s contribution to the change in reported ABC." : "Explore the change in maximum acceptable biological catch.";
+    $("numbers").innerHTML = `<div><span>${from}</span><strong>${n(a, dp)} <small>${unit}</small></strong></div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div><span>${to}</span><strong>${n(b, dp)} <small>${unit}</small></strong></div>
+      <div class="net"><span>${swap ? "Change from baseline" : "Net change"}</span>
+      <strong class="${tone(b-a)}">${signed(b-a, dp)} <small>${unit}</small> <em>${signed(100*(b-a)/a)}%</em></strong></div>`;
+    $("note").textContent = stocks ? "Reported ABC in metric tons (t). The comparison list uses thousands of tons (kt)." :
+      "Scenario 2 projections  ·  Maximum ABC in thousands of metric tons (kt)  ·  Fixed mean recruitment";
+  }
+
+  function insight() {
+    const { effects: e, grid, ages: a } = cases[id];
+    const share = k => n(100 * sum(a.slice(2, 4), k) / sum(a.slice(2), k)) + "%";
+    const mix = `Ages 3–4 made up ${share("N_old")} of the age-3+ fish under the older inputs and ${share("N_new")} under the newer ones.`;
+    const delta = a.map(r => r.abc_new - r.abc_old);
+    const loss = Math.min(...delta), gain = Math.max(...delta);
+    if (view === "age") {
+      if (age === "N") return mix + " The population chart also includes ages 1 and 2.";
+      if (age === "sel") return "The peak shifts from age 8 to age 6. Both curves use a maximum of one. Ages 3–4 are much less vulnerable to the fishery than ages 6–8.";
+      if (age === "fish") return "Fishery weight converts numbers caught to tons. At age 5, weight falls from " + n(a[4].fish_old, 3) + " to " + n(a[4].fish_new, 3) + " kg per fish.";
+      if (age === "spawn") return "Spawning weights determine reproductive output per recruit and help set the reference fishing rate. The mean contribution to maximum ABC is " + signed(e[4].effect) + " kt.";
+      return `The largest loss is at age ${ages(1 + delta.indexOf(loss))} (${signed(loss)} kt). The largest gain is at age ${ages(1 + delta.indexOf(gain))} (${signed(gain)} kt). These are changes in projected catch at maximum ABC, across all inputs combined.`;
+    }
+    const lines = {
+      first: mix + " Young fish weigh less and are less likely to be caught.",
+      second: `The additional age-3+ fish contribute ${signed(e[0].effect)} kt. Age composition and fishery weights together contribute ${signed(e[1].effect + e[3].effect)} kt. The other changes bring the net below zero.`,
+      adjacent: `Projected female spawning biomass increased from ${n(grid[0].SSB/1000, 2)} to ${n(grid[127].SSB/1000, 2)} million tons. A younger age mix, changes in selectivity and changes in weight more than offset the increase in fish numbers.`,
+      y2027: `With both projections starting in 2027, the age composition contribution is ${signed(e[1].effect)} kt. It was ${signed(cases.first.effects[1].effect)} kt when comparing 2025 with 2027. More age-3+ fish now outweigh the reductions from selectivity and weights.`,
+      y2028: `Age-3+ numbers and age composition together contribute ${signed(e[0].effect + e[1].effect)} kt. Fishery weights account for the largest offset (${signed(e[3].effect)} kt).`
+    };
+    return `<b>${stories[id]}.</b> ${lines[id]}`;
+  }
+
+  function table(head, rows) {
+    const element = document.createElement("table");
+    element.innerHTML = `<thead><tr>${head.map(h => "<th scope='col'>" + h + "</th>").join("")}</tr></thead>
+      <tbody>${rows.map(([key, ...v]) => `<tr><th scope="row">${key}</th>${v.map(x => "<td>" + x + "</td>").join("")}</tr>`).join("")}</tbody>`;
+    $("values").replaceChildren(element);
+  }
+
+  // Wrap the exact ggplot SVG with a title, units and source for standalone use.
+  function exportFigure(svg, title, subtitle, footer) {
+    const [width, height] = svg.match(/viewBox=['"]0 0 ([\d.]+) ([\d.]+)/).slice(1).map(Number);
+    const content = svg.slice(svg.indexOf("<svg")).replace("<svg ", `<svg x="12" y="65" `)
+      .replace(/width='[^']+' height='[^']+'/, `width="${width}" height="${height}"`);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width + 24} ${height + 110}" width="${width+24}" height="${height+110}">
+      <title>${escapeXML(title)}</title><rect width="100%" height="100%" fill="white"/>
+      <g fill="#173B51" font-family="Arial, sans-serif">
+       <text x="18" y="28" font-size="18" font-weight="bold">${escapeXML(title)}</text>
+       <text x="18" y="51" font-size="12.5">${escapeXML(subtitle)}</text>
+       <text x="18" y="${height+92}" font-size="11.5">${escapeXML(footer)}</text>
+      </g>${content}</svg>`;
+  }
+
+  const narrow = window.matchMedia("(max-width: 680px)");
+  narrow.addEventListener("change", () => { if (view !== "inputs") figure(); });
+  function figure() {
+    if (view === "species") return speciesView();
+    const { grid, effects, meta, plots, ages: a } = cases[id];
+    const diff = grid[127].ABC - grid[0].ABC;
+    const context = `${meta.old}${calendar() ? " (extended)" : ""} → ${meta.new} · ${signed(diff)} kt`;
+    const oldLabel = calendar() ? "2024 extended" : "2024 inputs";
+    const info = {comparison: id, old_target_year: meta.old, new_target_year: meta.new, hypothetical_2024_extension: calendar()};
+    let svg, units, subtitle, footer, caption;
+    $("legend").innerHTML = '<i class="pos"></i>Increase <i class="neg"></i>Decrease';
+    currentFile = "ebs-pollock-" + id + "-";
+    if (view === "drivers") {
+      const modes = [["waterfall","Waterfall"],["impact","Contributions"]];
+      if (!calendar()) modes.push(["time","Time & inputs"]);
+      $("controls").innerHTML = modes.map(([key, label]) =>
+        `<button type="button" data-chart="${key}" aria-pressed="${key === chart}">${label}</button>`).join("");
+      svg = plots[chart];
+      units = chart !== "impact" ? "Maximum ABC (kt)" : "Contribution to change (kt)";
+      caption = insight();
+      currentTitle = "EBS pollock maximum ABC  ·  " + context;
+      subtitle = `${oldLabel} (${n(grid[0].ABC)} kt) to 2026 inputs (${n(grid[127].ABC)} kt)  ·  ${units}`;
+      footer = "Scenario 2  /  Average contributions over all 5,040 orders. Intermediate sums are accounting steps.";
+      const rows = effects.map(e => [e.name, signed(e.effect, 3), signed(e.effect / grid[0].ABC * 100, 3) + "%"]);
+      table(["Projection input", "Change (kt)", "% of starting ABC"],
+        [...rows, ["Net change", signed(diff, 3), signed(diff / grid[0].ABC * 100, 3) + "%"]]);
+      currentCSV = effects.map(e => ({...info, input: e.name, contribution_kt: e.effect,
+        percent_of_start: 100*e.effect/grid[0].ABC, old_abc_kt: grid[0].ABC, new_abc_kt: grid[127].ABC, net_kt: diff}));
+      if (chart === "time") {
+        const baseline = cases["y" + meta.new].grid[0].ABC;
+        const steps = [["Passage of time",grid[0].ABC,baseline],["Updated inputs",baseline,grid[127].ABC]];
+        const dt = baseline - grid[0].ABC, du = grid[127].ABC - baseline;
+        caption = `<b>Moving forward with 2024 inputs gives ${n(baseline)} kt in ${meta.new}.</b> That is ${n(-dt)} kt below the original ${meta.old} projection. The updated inputs add back ${n(du)} kt. Select “${meta.new} only” to see how those inputs contribute.`;
+        table(["Step","From (kt)","To (kt)","Change (kt)"],steps.map(([k, a, b]) => [k,n(a,3),n(b,3),signed(b-a,3)]));
+        currentCSV = steps.map(([step, a, b]) => ({...info, step, from_kt:a, to_kt:b, change_kt:b-a,
+          hypothetical_2024_extension:true, hypothetical_extended_baseline_kt:baseline}));
+        subtitle = "Passage of time under 2024 assumptions, then updated inputs for " + meta.new + "  ·  Maximum ABC (kt)";
+        footer = "Scenario 2  /  The middle column extends the older inputs at 1,350 kt of annual catch and fixed mean recruitment.";
+      }
+      currentFile += chart;
+    } else if (view === "age") {
+      $("controls").innerHTML = `<select id="abc-age" aria-label="Age measure">${Object.entries(ageTypes).map(([key, [title]]) =>
+        `<option value="${key}">${title}</option>`).join("")}</select>`;
+      $("age").value = age;
+      const [title, measure, key, unit, dp] = ageTypes[age];
+      svg = plots[age]; units = measure;
+      const paired = age !== "age_delta";
+      if (paired) $("legend").innerHTML = `<i class="old"></i>${oldLabel} <i class="pos"></i>2026 inputs`;
+      currentTitle = "EBS pollock  ·  " + (age === "N" ? title : title + " by age") + "  ·  " + (calendar() ? meta.old + " (extended baseline)" : caseLabels[id]);
+      subtitle = measure + (paired ? `  ·  Blue = ${oldLabel}  /  Teal = 2026 inputs` : `  ·  Net ${signed(diff)} kt`);
+      footer = "Scenario 2  /  Age 15+ includes all older fish. The 2024 and 2026 inputs use fixed mean recruitment.";
+      caption = insight();
+      table(["Age", oldLabel + " (" + unit + ")", "2026 inputs (" + unit + ")", "Difference"], a.map(r => {
+        const scale = key === "N" ? 1000 : 1;
+        const o = r[key + "_old"] / scale, b = r[key + "_new"] / scale;
+        return [ages(r.age), n(o, dp), n(b, dp), signed(b-o, dp)];
+      }));
+      currentCSV = a.map(r => ({...info, age: ages(r.age), old_abc_kt: r.abc_old, new_abc_kt: r.abc_new,
+        change_kt: r.abc_new-r.abc_old, old_number_million: r.N_old, new_number_million: r.N_new,
+        old_selectivity:r.sel_old, new_selectivity:r.sel_new, old_fishery_kg:r.fish_old, new_fishery_kg:r.fish_new,
+        old_spawning_kg:r.spawn_old, new_spawning_kg:r.spawn_new}));
+      currentFile += "age-" + age;
+    } else {
+      const { rows, plot } = regions[region], lead = rows[0];
+      $("controls").innerHTML = `<h2>${stockTitle(region)}</h2>`;
+      svg = plot; units = "Change by stock (metric tons)";
+      currentTitle = `${lead.region} reported ABC  ·  ${caseLabels[region]}  ·  ${signed(total("change_t", region),0)} t`;
+      subtitle = "Change by stock (metric tons)  ·  2024 cycle to 2026 Council recommendations";
+      footer = "Tables 1–2, March 2025 specifications  /  Table 1, December 2026 Council motion  /  Alaska-wide sablefish included";
+      caption = `<b>${lead.stock} accounts for the largest change (${signed(lead.change_t, 0)} t).</b> The other 21 categories together contribute ${signed(total("change_t", region) - lead.change_t, 0)} t. The regional totals use reported ABCs rounded to the precision of each source.`;
+      table(["Stock or area", lead.old_year + " (t)", lead.new_year + " (t)", "Change (t)"],
+        rows.map(r => [r.stock, n(r.old_t,0), n(r.new_t,0), signed(r.change_t,0)]));
+      currentCSV = rows; currentFile = "abc-" + region + "-" + lead.old_year + "-" + lead.new_year;
+    }
+    currentSVG = exportFigure(svg, currentTitle, subtitle, footer);
+    $("units").textContent = units;
+    $("img").alt = currentTitle + ". " + subtitle + ". Values in the chart data below.";
+    const small = view === "stocks" ? regions[region].compact : cases[id].compact[view === "age" ? age : chart];
+    $("img").src = imgURI(narrow.matches ? small : svg);
+    $("insight").innerHTML = caption;
+  }
+
+  const explain = [
+    "Total number of fish age 3 and older", "Numbers at each age relative to the age-3+ total",
+    "Relative vulnerability to the fishery by age", "Kilograms per fish in the catch",
+    "Weight used for spawning biomass", "Mean annual recruitment of age-1 fish",
+    "Annual catch used to project survivors"
+  ];
+  function switches() {
+    const { effects, grid } = cases[id], here = grid[mask];
+    if (!$("switches").children.length) {
+      $("switches").innerHTML = effects.map((e, i) =>
+        `<label><input type="checkbox" role="switch" aria-label="Use 2026 ${e.name}" data-index="${i}">
+         <span><b>${e.name}</b><small>${explain[i]}</small></span><span class="year"></span><strong></strong></label>`
+      ).join("");
+    }
+    Array.from($("switches").children).forEach((label, i) => {
+      const on = bitOn(mask, i), flip = grid[mask ^ (1 << i)].ABC - here.ABC;
+      label.querySelector("input").checked = on;
+      label.querySelector(".year").textContent = on ? "2026" : "2024";
+      const value = label.querySelector("strong");
+      value.textContent = signed(flip) + " kt"; value.className = tone(flip);
+    });
+    $("other").textContent = `Spawning biomass ${n(here.SSB)} kt  ·  F at maximum ABC ${n(here.F_ABC, 3)} per year`;
+    $("mix").querySelectorAll("[data-mask]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.mask === mask));
+  }
+
+  let area = q.get("area") === "bsai" ? "bsai" : "goa";
+  let stock = q.get("stock") || "Pollock";
+  let period = allowed(["first","second","adjacent"],"period");
+  function speciesView() {
+    const list = species[area];
+    const item = list.find(x => x.stock === stock) || list.find(x => x.stock === (area === "goa" ? "Pollock" : "EBS pollock"));
+    stock = item.stock;
+    $("area").value = area;
+    $("stock").replaceChildren(...list.map(x => new Option(x.stock,x.stock)));
+    $("stock").value = stock;
+    $("period").value = period;
+    const v = item.values, [i,j] = {first:[0,2],second:[1,3],adjacent:[1,2]}[period];
+    const a=v[i], b=v[j], diff=b-a;
+    const label = area.toUpperCase()+" · "+stock;
+    $("app").querySelector(".mast h1").textContent = "How stock ABC changed";
+    $("app").querySelector(".eyebrow").textContent = "Alaska groundfish / 2024 & 2026 cycles";
+    $("app").querySelector(".mast p").textContent = "Compare reported ABCs for any stock in either region.";
+    $("numbers").innerHTML = `<div><span>2024 cycle · ${2025+i}</span><strong>${n(a,0)} <small>t</small></strong></div><span class="arrow">→</span>
+      <div><span>Council · ${2025+j}</span><strong>${n(b,0)} <small>t</small></strong></div>
+      <div class="net"><span>Net change</span><strong class="${tone(diff)}">${signed(diff,0)} <small>t</small> <em>${a?signed(100*diff/a)+"%":"—"}</em></strong></div>`;
+    $("controls").innerHTML = "<h2>"+label+"</h2>";
+    $("units").textContent = "Reported ABC (metric tons)";
+    $("legend").innerHTML = '<i class="old"></i>2024 cycle <i class="pos"></i>2026 Council';
+    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>The seven biological input comparisons and age profiles are available for EBS pollock only.</p>";
+    const steps = v.slice(i+1,j+1).map((y,k)=>[2025+i+k,2026+i+k,y-v[i+k]]);
+    $("insight").innerHTML = "<b>"+caseLabels[period]+" in two-year advice</b><br>"+steps.map(([from,to,d])=>from+" → "+to+" ("+(from===2026?"between cycles":"within cycle")+")  <b>"+signed(d,0)+" t</b>").join(" &nbsp; · &nbsp; ");
+    $("note").textContent = "2025–26 specifications from the 2024 cycle · 2027–28 Council recommendations · Alaska-wide sablefish appears in both regions.";
+    currentTitle = label+" · "+caseLabels[period]+" · "+signed(diff,0)+" t";
+    currentSVG = exportFigure(item.plot,currentTitle,"Reported ABC (t) · Blue = 2024 cycle / Teal = 2026 Council","March 2025 specifications and December 2026 Council recommendations");
+    $("img").src = imgURI(item.plot); $("img").alt = currentTitle;
+    currentFile = "abc-"+area+"-"+stock.replace(/[^a-z0-9]+/gi,"-")+"-"+period;
+    currentCSV = v.map((abc,k)=>({region:area.toUpperCase(),stock,cycle:k<2?2024:2026,year:2025+k,abc_t:abc,change_from_previous_t:k?abc-v[k-1]:"",selected_from:2025+i,selected_to:2025+j,net_t:diff}));
+    table(["Fishing year","Cycle","ABC (t)","Annual change (t)"],currentCSV.map(r=>[r.year,r.cycle,n(r.abc_t,0),r.year===2025?"—":signed(r.change_from_previous_t,0)]));
+  }
+  $("area").onchange = e => {area=e.target.value;render();};
+  $("stock").onchange = e => {stock=e.target.value;render();};
+  $("period").onchange = e => {period=e.target.value;render();};
+
+  function render() {
+    if (calendar() && chart === "time") chart = "waterfall";
+    const active = document.activeElement;
+    $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+    $("filter").hidden = view !== "species";
+    if (view !== "species") { options(); metrics(); }
+    $("mix").hidden = view !== "inputs"; $("chart").hidden = view === "inputs";
+    if (view === "inputs") switches(); else figure();
+    if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    if (active?.dataset.chart) $("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    if (active?.id === "abc-age") $("age").focus({preventScroll:true});
+    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period});
+    try { history.replaceState(null, "", "#" + params); } catch { /* Some local viewers restrict file history. */ }
+  }
+  function save(text, name, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], {type}));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  function csv(rows, file) {
+    const quote = value => '"' + String(value).replaceAll('"','""') + '"';
+    const header = Object.keys(rows[0]);
+    save([header, ...rows.map(r => header.map(k => r[k]))].map(r => r.map(quote).join(",")).join("\r\n") + "\r\n",
+         file + ".csv", "text/csv;charset=utf-8");
+  }
+  function choose(k) {
+    if (view === "stocks") region = k; else id = k;
+    render();
+  }
+  $("views").addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (button) { view = button.dataset.view; render(); }
+  });
+  $("options").addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (button) choose(button.dataset.choice);
+  });
+  $("small").onchange = e => choose(e.target.value);
+  $("controls").onclick = e => { if (e.target.dataset.chart) { chart = e.target.dataset.chart; render(); } };
+  $("controls").onchange = e => { age = e.target.value; render(); };
+  $("switches").onchange = e => { mask ^= (1 << +e.target.dataset.index); render(); };
+  $("mix").onclick = e => { if (e.target.dataset.mask !== undefined) { mask = +e.target.dataset.mask; render(); } };
+  $("svg").onclick = () => save(currentSVG, currentFile + ".svg", "image/svg+xml;charset=utf-8");
+  $("csv").onclick = () => csv(currentCSV, currentFile);
+  document.getElementById("download-grid").onclick = () => {
+    const { grid, meta, effects } = cases[id];
+    csv(grid.map(r => ({comparison:id, old_target_year:meta.old, new_target_year:meta.new, hypothetical_2024_extension:calendar(),
+      mask:r.mask, selected:mask === r.mask,
+      ...Object.fromEntries(effects.map((e,i) => [e.factor+"_vintage", bitOn(r.mask,i) ? 2026 : 2024])),
+      maximum_ABC_kt:r.ABC, OFL_kt:r.OFL, female_SSB_kt:r.SSB, F40:r.F40, F_ABC:r.F_ABC,
+      age3plus_biomass_common_weights_kt:r.B3_population})), "ebs-pollock-" + id + "-combinations");
+  };
+  $("zoom").onclick = $("figure").onclick = () => {
+    $("zoom-title").textContent = "Chart preview";
+    $("large").alt = $("img").alt; $("large").src = imgURI(currentSVG); $("full").showModal();
+  };
+  $("methods").onclick = $("about").onclick = () => $("info").showModal();
+  [$("info"), $("full")].forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
+  render();
+})();

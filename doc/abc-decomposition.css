@@ -1,0 +1,176 @@
+body:has(#abc-app) { background: #f3f6f7; margin: 0; }
+body:has(#abc-app) #quarto-content { padding: 0; display: block; }
+body:has(#abc-app) main.content { display: block; width: 100%; margin: 0; padding: 0; max-width: none; }
+body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sidebar { display: none; }
+#abc-app {
+  display: block; width: 100%;
+  --ink: #173b51; --muted: #526b79; --hair: #d6e0e4;
+  --accent: #006d68; --mint: #e3f3ef; --negative: #ad4624;
+  font: 15px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+  text-align: left; padding-bottom: 1rem;
+}
+#abc-app *, #abc-app *:before, #abc-app *:after { box-sizing: border-box; }
+#abc-app [hidden] { display: none !important; }
+#abc-app :is(h1,h2,h3,p,form,label) { margin: 0; border: 0; padding: 0; color: inherit; }
+#abc-app h2 { font-size: 18px; font-weight: 690; line-height: 1.25; letter-spacing: -.025em; }
+#abc-app h3 { font-size: 14px; line-height: 1.35; }
+#abc-app button, #abc-app select {
+  font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; padding: 7px 12px;
+  border: 1px solid #c3d1d7; border-radius: 7px; background: white; line-height: 1.35;
+}
+#abc-app button:hover, #abc-app select:hover { background: #edf5f5; border-color: #819fa9; }
+#abc-app :focus-visible { outline: 3px solid #3c92ca; outline-offset: 3px; }
+#abc-app .wrap { width: min(1190px, 94%); margin: auto; }
+#abc-app .mast { background-color: #103446; color: white; }
+#abc-app .mast .wrap { display: flex; align-items: center; gap: 2em; padding: 18px 0 17px; }
+#abc-app .eyebrow { color: #9fe3d6; text-transform: uppercase; font-size: 11.5px; font-weight: 650; letter-spacing: .13em; }
+#abc-app .eyebrow span { margin: 0 .52em; opacity: .66; }
+#abc-app h1 { font-size: clamp(30px, 3.15vw, 42px); letter-spacing: -.04em; line-height: 1.12; margin: 6px 0 7px; font-weight: 680; }
+#abc-app .mast p { color: #d6e6e9; font-size: 15.5px; }
+#abc-app .pollock { width: 26%; margin-left: auto; color: #9cdad6; stroke-width: 1.25; }
+#abc-app .on-dark { color: white; font-size: 14px; background: none; border-color: #6a939e; padding: 10px 15px; white-space: nowrap; }
+#abc-app .on-dark:hover { background: #235166; }
+#abc-app .view-nav { background: white; border-bottom: 1px solid var(--hair); }
+#abc-app .view-nav .wrap { display: flex; gap: clamp(18px,3.4vw,52px); }
+#abc-app .view-nav button { font-size: 15px; border: 0; border-bottom: 3px solid transparent; padding: 16px 1px 13px; border-radius: 0; color: var(--muted); background: none; }
+#abc-app .view-nav button:is([aria-pressed=true],:hover) { color: var(--accent); border-bottom-color: #00847d; }
+#abc-app .layout { display: grid; grid-template-columns: 270px minmax(0,1fr); align-items: start; gap: 24px; padding: 18px 0 0; }
+#abc-app .layout > * { grid-column: auto; }
+#abc-app .choices { padding: 12px 0 0; }
+#abc-app .choice-group { margin-top: 23px; }
+#abc-app .choice-group h3 { font-size: 12px; letter-spacing: .035em; font-weight: 650; margin-bottom: 7px; color: var(--muted); text-transform: uppercase; }
+#abc-app .choice-group button {
+  display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 13px;
+  margin: 5px 0; border-color: var(--hair); font-weight: 590; font-size: 15px;
+}
+#abc-app .choice-group button[aria-pressed=true] { background: var(--mint); border-color: #25867e; box-shadow: inset 3px 0 #00847d; }
+#abc-app .choice-group b { font-weight: 630; font-size: 14px; }
+#abc-app .up { color: var(--accent); }
+#abc-app .down { color: var(--negative); }
+#abc-small { display: none; }
+#abc-app .context { border-top: 1px solid #cbd9de; margin-top: 23px; padding: 18px 5px 0 0; }
+#abc-app .context p { margin: 6px 0 10px; color: var(--muted); font-size: 14px; }
+#abc-app .workspace { background: white; border: 1px solid var(--hair); border-radius: 12px; min-width: 0; padding: 0 25px; box-shadow: 0 2px 5px #173b5105; }
+#abc-app .totals { display: grid; grid-template-columns: 1fr auto 1fr 1.25fr; align-items: center; gap: 3%; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+#abc-app .totals div > span { display: block; color: var(--muted); font-size: 14px; font-weight: 540; }
+#abc-app .totals .arrow { font-size: 24px; color: #8299a3; padding-top: 15px; }
+#abc-app .totals strong { display: block; font-size: clamp(23px,2.42vw,33px); line-height: 1.2; font-weight: 665; letter-spacing: -.037em; margin-top: 4px; white-space: nowrap; }
+#abc-app .totals small { font-size: .57em; font-weight: 550; letter-spacing: 0; }
+#abc-app .net { border-left: 1px solid var(--hair); padding-left: 11%; }
+#abc-app .net em { font-size: 14px; font-style: normal; margin-left: .35em; padding: 4px 7px; letter-spacing: 0; background: #f0f4f5; border-radius: 5px; vertical-align: middle; }
+#abc-app .net .down em { background: #fcefe9; }
+#abc-app .net .up em { background: var(--mint); }
+#abc-app :is(.plot-toolbar,.plot-key,.tools,.buttons,.mix-top,.mix-footer,.dialog-title,.foot) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#abc-app .plot-toolbar { margin: 14px 0 11px; }
+#abc-app .tools { gap: 5px; }
+#abc-app .tools button { font-size: 13px; display: flex; align-items: center; padding: 6px 10px; min-height: 34px; }
+#abc-app .tools svg { width: 17px; stroke: currentColor; stroke-width: 1.6; fill: none; }
+#abc-app .plot-toolbar .buttons, #abc-app .mix-top .buttons { gap: 0; justify-content: start; }
+#abc-app .buttons button { font-size: 14px; border-radius: 0; margin-right: -1px; }
+#abc-app .buttons button:first-child { border-radius: 7px 0 0 7px; }
+#abc-app .buttons button:last-child { border-radius: 0 7px 7px 0; }
+#abc-app .buttons button[aria-pressed=true] { color: white; background: var(--ink); border-color: var(--ink); z-index: 1; }
+#abc-app .plot-key { color: var(--muted); font-size: 13.5px; margin-bottom: 2px; }
+#abc-app #abc-units { font-weight: 560; }
+#abc-app #abc-legend { display: flex; align-items: center; gap: 6px; }
+#abc-app i { height: 10px; width: 10px; border-radius: 2px; display: inline-block; margin-left: 9px; }
+#abc-app .pos { background: #00847d; }
+#abc-app .neg { background: #c45630; }
+#abc-app .old { background: #537499; }
+#abc-app #abc-figure { display: block; width: 100%; background: white; cursor: zoom-in; padding: 0; margin: 0; border: 0; }
+#abc-app img { display: block; width: 100%; height: auto; max-width: none; }
+#abc-app .takeaway { margin: 12px 0 0; padding: 13px 16px; background: #edf6f5; border-left: 3px solid #2e8984; font-size: 15px; }
+#abc-app details { margin: 0; padding: 0; border: 0; }
+#abc-app summary { cursor: pointer; color: var(--accent); padding: 13px 0; margin: 0; font-size: 14px; font-weight: 600; }
+#abc-app .scroll-table { overflow-x: auto; margin-bottom: 16px; }
+#abc-values table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#abc-values th, #abc-values td { padding: 7px; text-align: right; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+#abc-values th:first-child { text-align: left; }
+#abc-values tbody th { font-weight: 500; }
+#abc-values thead { background: #edf3f5; }
+#abc-app .mix-top { margin: 20px 0 12px; }
+#abc-app #abc-mix p { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+#abc-app #abc-switches label { cursor: pointer; display: grid; align-items: center; grid-template-columns: 42px 1fr 45px minmax(104px, 16%); gap: 12px; padding: 10px 4px; border-top: 1px solid #e6edef; }
+#abc-app #abc-switches label:hover { background: #f2f7f7; }
+#abc-app #abc-switches input { cursor: pointer; appearance: none; margin: 0; width: 40px; height: 23px; background: #6b8190; border: 0; border-radius: 20px; }
+#abc-app #abc-switches input:before { content: ""; display: block; background: white; border-radius: 100%; width: 17px; height: 17px; margin: 3px; }
+#abc-app #abc-switches input:checked { background: var(--accent); }
+#abc-app #abc-switches input:checked:before { margin-left: 20px; }
+#abc-switches small { display: block; color: var(--muted); font-size: 13px; }
+#abc-switches strong { text-align: right; }
+#abc-switches .year { color: var(--muted); font-size: 14px; }
+#abc-app .mix-footer { margin: 6px 0 15px; border-top: 1px solid var(--hair); padding-top: 12px; font-size: 13px; }
+#abc-app .foot { margin-top: 16px; color: var(--muted); font-size: 13px; }
+#abc-app .foot button { color: var(--accent); background: none; border: 0; padding: 4px 0; }
+#abc-app .foot button:hover { text-decoration: underline; }
+#abc-app dialog { color: var(--ink); border-radius: 12px; padding: 0; border: 0; width: min(800px,96vw); max-width: 96vw; max-height: 92vh; background: white; margin: auto; }
+#abc-app dialog::backdrop { background: #0b273dc2; }
+#abc-app .dialog-title { padding: 12px 22px; position: sticky; top: 0; z-index: 2; background: white; border-bottom: 1px solid var(--hair); }
+#abc-app .methods { padding: 6px 24px 24px; }
+#abc-app .methods h3 { margin: 17px 0 6px; font-size: 17px; }
+#abc-app .methods :is(li,p) { margin-bottom: .7em; }
+#abc-app #abc-full { width: min(1430px,96vw); }
+#abc-app .zoom-scroll { overflow: auto; }
+#abc-app #abc-large { min-width: 800px; }
+@media (max-width: 1120px) {
+  #abc-app .layout { grid-template-columns: 236px minmax(0,1fr); gap: 18px; }
+  #abc-app .workspace { padding: 0 18px; }
+  #abc-app .net { padding-left: 7%; }
+  #abc-app .totals { gap: 2%; }
+  #abc-app .net em { margin: 0; font-size: 12px; }
+  #abc-app .choice-group button { padding: 11px; }
+}
+@media (max-width: 940px) {
+  #abc-app .layout { display: block; padding-top: 12px; }
+  #abc-app .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 0; }
+  #abc-options, #abc-app .context h3, #abc-app .context p+p, #abc-app .pollock { display: none; }
+  #abc-app .context { width: 100%; padding: 0; border: 0; margin: 0; }
+  #abc-app .context p { margin: 0 0 10px; }
+  #abc-app .mast .wrap { justify-content: space-between; gap: 12px; }
+  #abc-small { display: block; }
+  #abc-app .totals strong { font-size: 26px; }
+}
+@media (max-width: 680px) {
+  #abc-app .wrap { width: 95%; }
+  #abc-app .mast .wrap { padding: 18px 4px; }
+  #abc-app .eyebrow { font-size: 10px; letter-spacing: .065em; }
+  #abc-app .eyebrow span { margin: 0; }
+  #abc-app h1 { font-size: 28px; }
+  #abc-app .mast p { font-size: 14px; }
+  #abc-app .on-dark { display: none; }
+  #abc-app .view-nav .wrap { justify-content: space-between; gap: 5px; }
+  #abc-app .view-nav button { padding: 12px 0 9px; font-size: clamp(11px, 3.1vw, 14px); }
+  #abc-app .choices h2 { font-size: 15px; }
+  #abc-app #abc-small { font-size: 14px; max-width: 100%; }
+  #abc-app .context p { font-size: 13px; }
+  #abc-app .workspace { padding: 0 12px; }
+  #abc-app .totals { grid-template-columns: 1fr auto 1fr; padding: 13px 0; gap: 9px; }
+  #abc-app .totals div > span { font-size: 12px; }
+  #abc-app .totals div:nth-child(3) { text-align: right; }
+  #abc-app .totals strong { font-size: clamp(19px,5.5vw,25px); margin: 0; }
+  #abc-app .totals .net { grid-column: 1 / -1; padding: 7px 0 0; border-left: 0; border-top: 1px solid var(--hair); display: flex; align-items: center; justify-content: space-between; }
+  #abc-app .totals .net strong { font-size: 20px; }
+  #abc-app .mix-top, #abc-app .mix-footer, #abc-app .foot, #abc-app .plot-toolbar, #abc-app .plot-key { flex-wrap: wrap; }
+  #abc-app .plot-toolbar { margin: 12px 0 9px; }
+  #abc-app :is(.buttons button, .tools button) { font-size: 12px; padding: 6px; min-height: 32px; }
+  #abc-app .tools { gap: 3px; margin-left: auto; }
+  #abc-app .plot-key { font-size: 12px; gap: 3px; }
+  #abc-app .takeaway { font-size: 14px; padding: 10px; }
+  #abc-app #abc-switches label { grid-template-columns: 40px minmax(88px, 1fr) 34px 82px; gap: 5px; font-size: 13px; padding: 10px 0; }
+  #abc-app #abc-switches small { font-size: 12px; }
+  #abc-app .methods { padding: 4px 14px 20px; }
+  #abc-app #abc-controls select { font-size: 13px; }
+  #abc-app .totals:has(.net .up) .net { flex-wrap: wrap; }
+}
+@media print {
+  #abc-app .view-nav, #abc-app .tools, #abc-app .on-dark, #abc-app .foot button, #abc-app #abc-options, #abc-app summary { display: none; }
+  #abc-app .layout { display: block; }
+  #abc-app .mast, #abc-app .eyebrow, #abc-app .mast p { color: var(--ink); background: white; }
+}
+#abc-app #abc-filter {width:100%; display:grid; gap:14px; min-width:0}
+#abc-app #abc-filter label {font-weight:600;min-width:0}
+#abc-app #abc-filter select {display:block;width:100%;margin-top:5px;font-size:14px;font-weight:400}
+#abc-filter:not([hidden]) ~ :is(#abc-options,#abc-small,#abc-case-title) {display:none}
+#abc-app .view-nav .wrap {flex-wrap:wrap;row-gap:0}
+@media(max-width:940px){#abc-app #abc-filter {grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}}

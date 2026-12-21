@@ -1,0 +1,89 @@
+id,region,stock,old_year,new_year,old_t,new_t
+bsai1,BSAI,EBS pollock,2025,2027,2417000,1896000
+bsai1,BSAI,Yellowfin sole,2025,2027,262557,175231
+bsai1,BSAI,Pacific cod,2025,2027,166993,136760
+bsai1,BSAI,Atka mackerel,2025,2027,103247,90502
+bsai1,BSAI,Sablefish (Alaska-wide),2025,2027,47605,37436
+bsai1,BSAI,Flathead sole,2025,2027,83807,89655
+bsai1,BSAI,Arrowtooth flounder,2025,2027,88683,83787
+bsai1,BSAI,Rock sole,2025,2027,157487,152865
+bsai1,BSAI,Alaska plaice,2025,2027,28745,33021
+bsai1,BSAI,Pacific ocean perch,2025,2027,37375,33640
+bsai1,BSAI,Skates,2025,2027,36523,33163
+bsai1,BSAI,AI pollock,2025,2027,46051,48763
+bsai1,BSAI,Northern rockfish,2025,2027,18694,17784
+bsai1,BSAI,Greenland turbot,2025,2027,1678,875
+bsai1,BSAI,Other rockfish,2025,2027,1054,1150
+bsai1,BSAI,Blackspotted/rougheye rockfish,2025,2027,706,766
+bsai1,BSAI,Kamchatka flounder,2025,2027,6800,6770
+bsai1,BSAI,Shortraker rockfish,2025,2027,473,463
+bsai1,BSAI,Bogoslof pollock,2025,2027,58015,58015
+bsai1,BSAI,Octopuses,2025,2027,4560,4560
+bsai1,BSAI,Other flatfish,2025,2027,19562,19562
+bsai1,BSAI,Sharks,2025,2027,450,450
+bsai2,BSAI,Yellowfin sole,2026,2028,267639,172592
+bsai2,BSAI,EBS pollock,2026,2028,2036000,1968000
+bsai2,BSAI,Pacific cod,2026,2028,154493,131272
+bsai2,BSAI,Atka mackerel,2026,2028,92361,81709
+bsai2,BSAI,Sablefish (Alaska-wide),2026,2028,47008,37636
+bsai2,BSAI,Arrowtooth flounder,2026,2028,87035,80799
+bsai2,BSAI,AI pollock,2026,2028,46437,51917
+bsai2,BSAI,Flathead sole,2026,2028,87700,92006
+bsai2,BSAI,Alaska plaice,2026,2028,28230,32522
+bsai2,BSAI,Rock sole,2026,2028,158225,153993
+bsai2,BSAI,Pacific ocean perch,2026,2028,36578,32722
+bsai2,BSAI,Skates,2026,2028,35833,33164
+bsai2,BSAI,Northern rockfish,2026,2028,18232,17558
+bsai2,BSAI,Greenland turbot,2026,2028,1328,714
+bsai2,BSAI,Kamchatka flounder,2026,2028,6606,6466
+bsai2,BSAI,Other rockfish,2026,2028,1054,1150
+bsai2,BSAI,Shortraker rockfish,2026,2028,473,463
+bsai2,BSAI,Blackspotted/rougheye rockfish,2026,2028,766,766
+bsai2,BSAI,Bogoslof pollock,2026,2028,58015,58015
+bsai2,BSAI,Octopuses,2026,2028,4560,4560
+bsai2,BSAI,Other flatfish,2026,2028,19562,19562
+bsai2,BSAI,Sharks,2026,2028,450,450
+goa1,GOA,Pollock,2025,2027,190771,161251
+goa1,GOA,Arrowtooth flounder,2025,2027,119547,134083
+goa1,GOA,Sablefish (Alaska-wide),2025,2027,47605,37436
+goa1,GOA,Pacific cod,2025,2027,32141,41937
+goa1,GOA,Rex sole,2025,2027,21387,16077
+goa1,GOA,Pacific ocean perch,2025,2027,38962,36317
+goa1,GOA,Other rockfish,2025,2027,3505,4930
+goa1,GOA,Dusky rockfish,2025,2027,6338,5693
+goa1,GOA,Flathead sole,2025,2027,41476,41975
+goa1,GOA,Rougheye and blackspotted rockfish,2025,2027,1180,804
+goa1,GOA,Northern rockfish,2025,2027,5076,4769
+goa1,GOA,Deep-water flatfish,2025,2027,6958,6702
+goa1,GOA,Other skates,2025,2027,665,833
+goa1,GOA,Thornyhead rockfish,2025,2027,1338,1182
+goa1,GOA,Longnose skates,2025,2027,2536,2678
+goa1,GOA,Shortraker rockfish,2025,2027,647,568
+goa1,GOA,Big skates,2025,2027,2835,2791
+goa1,GOA,Shallow-water flatfish,2025,2027,56559,56518
+goa1,GOA,Demersal shelf rockfish,2025,2027,665,698
+goa1,GOA,Atka mackerel,2025,2027,4700,4700
+goa1,GOA,Octopus,2025,2027,980,980
+goa1,GOA,Sharks,2025,2027,4891,4891
+goa2,GOA,Pollock,2026,2028,142824,111921
+goa2,GOA,Arrowtooth flounder,2026,2028,119985,133901
+goa2,GOA,Sablefish (Alaska-wide),2026,2028,47008,37636
+goa2,GOA,Rex sole,2026,2028,21173,15381
+goa2,GOA,Pacific cod,2026,2028,30193,35866
+goa2,GOA,Pacific ocean perch,2026,2028,37509,34693
+goa2,GOA,Other rockfish,2026,2028,3505,4930
+goa2,GOA,Shallow-water flatfish,2026,2028,56910,56236
+goa2,GOA,Dusky rockfish,2026,2028,6021,5411
+goa2,GOA,Rougheye and blackspotted rockfish,2026,2028,1203,804
+goa2,GOA,Flathead sole,2026,2028,41980,41639
+goa2,GOA,Deep-water flatfish,2026,2028,6832,6555
+goa2,GOA,Northern rockfish,2026,2028,4895,4716
+goa2,GOA,Other skates,2026,2028,665,833
+goa2,GOA,Thornyhead rockfish,2026,2028,1338,1182
+goa2,GOA,Longnose skates,2026,2028,2536,2678
+goa2,GOA,Shortraker rockfish,2026,2028,647,568
+goa2,GOA,Big skates,2026,2028,2835,2791
+goa2,GOA,Demersal shelf rockfish,2026,2028,665,698
+goa2,GOA,Atka mackerel,2026,2028,4700,4700
+goa2,GOA,Octopus,2026,2028,980,980
+goa2,GOA,Sharks,2026,2028,4891,4891

@@ -39,6 +39,8 @@ jobs:
             any::dsem
             any::gt
             any::knitr
+            any::jsonlite
+            any::svglite
 
       - name: Setup Quarto
         uses: quarto-dev/quarto-actions/setup@v2

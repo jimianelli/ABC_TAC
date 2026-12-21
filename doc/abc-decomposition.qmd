@@ -1,0 +1,167 @@
+---
+title: "How pollock ABC changed"
+lang: en
+lightbox: true
+page-layout: full
+format:
+  html:
+    embed-resources: true
+    title-block-style: none
+    toc: false
+    anchor-sections: false
+    css: abc-decomposition.css
+execute:
+  echo: false
+  error: false
+  message: false
+---
+
+```{r}
+#| label: projections
+#| include: false
+options(warn = 2)
+source("../R/abc_projection.R")
+source("../R/abc_plots.R")
+runs <- abc_projections("../data/abc-decomposition")
+bundle <- list(cases = imap(runs, abc_case_data, all_cases = runs), regions = abc_regions("../data/abc-stocks.csv"))
+bundle$species <- abc_stock_views(bundle$regions)
+summary_data <- abc_cases |>
+  transmute(comparison = c("First year", "Second year", "Adjacent years", "Extended to 2027", "Extended to 2028"),
+            yr_old = old, abc_old = map_dbl(runs, ~.x$grid$ABC[1]),
+            yr_new = new, abc_new = map_dbl(runs, ~.x$grid$ABC[128]),
+            change = abc_new - abc_old)
+summary_gt <- summary_data |>
+  gt::gt(id = "abcsummary") |>
+  gt::cols_label(comparison = "Comparison", yr_old = "Year", yr_new = "Year",
+                 abc_old = "ABC", abc_new = "ABC", change = "Change") |>
+  gt::tab_spanner("2024 inputs", columns = c(yr_old, abc_old)) |>
+  gt::tab_spanner("2026 inputs", columns = c(yr_new, abc_new)) |>
+  gt::fmt_number(columns = c(abc_old, abc_new, change), decimals = 1) |>
+  gt::tab_options(table.width = gt::pct(100), table.font.size = gt::px(14),
+                  table.font.color = "#173B51", column_labels.font.weight = "bold")
+```
+
+```{=html}
+<div id="abc-app">
+  <header class="mast">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow">Eastern Bering Sea pollock <span> / </span> 2024 &amp; 2026 assessments</div>
+        <h1>How pollock ABC changed</h1>
+        <p>Explore the change in maximum acceptable biological catch.</p>
+      </div>
+      <svg viewBox="0 0 360 110" class="pollock" fill="none" aria-hidden="true" stroke="currentColor" stroke-linejoin="round">
+        <path d="M8 57 Q49 31 102 28 Q170 21 236 36 Q284 47 310 44 L348 29 Q343 49 352 71 L308 55 Q264 56 226 66 Q137 93 65 80 Q30 75 14 64 L24 61 Z"/>
+        <path d="M77 30 Q101 5 115 7 L109 27 M133 26 Q161 5 168 11 Q171 19 207 30 M219 33 Q242 24 255 29 L275 43 M107 82 Q113 93 124 95 Q147 84 171 79 M191 76 L216 83 Q234 71 262 58 M56 40 Q43 62 60 79 M61 39 Q53 65 69 80 M67 58 Q94 51 126 61 L91 66 Z M15 60 L35 61 L39 56 M28 70 L25 76"/>
+        <path d="M64 47 Q146 30 210 44 T307 50" stroke-width="1.8"/>
+        <circle cx="37" cy="50" r="5"/><circle cx="37" cy="50" r="2" fill="currentColor"/>
+        <path d="M74 39 L92 35 M96 34 L106 33 M114 34 L130 31 M142 31 L154 32 M162 33 L173 34 M181 33 L194 36 M199 38 L214 41 M221 41 L230 43 M236 44 L248 46 M258 47 L267 48" stroke-width="3" stroke-linecap="round"/>
+        <path d="M87 27 L105 9 M95 27 L110 11 M102 26 L113 12 M148 24 L163 12 M159 25 L169 15 M172 25 L177 20 M234 35 L248 29 M246 37 L256 32 M312 46 L345 34 M314 48 L345 42 M315 51 L345 53 M312 53 L348 65 M90 58 L119 61 M89 62 L115 62"/>
+      </svg>
+      <button id="abc-methods" class="on-dark" type="button" aria-haspopup="dialog">Methods &amp; data</button>
+    </div>
+  </header>
+  <nav class="view-nav" aria-label="Explore ABC changes">
+    <div class="wrap" id="abc-views">
+      <button type="button" data-view="drivers" aria-pressed="true">EBS pollock breakdown</button>
+      <button type="button" data-view="species" aria-pressed="false">By region &amp; species</button>
+      <button type="button" data-view="age" aria-pressed="false">By age</button>
+      <button type="button" data-view="inputs" aria-pressed="false">Swap inputs</button>
+      <button type="button" data-view="stocks" aria-pressed="false">Regional totals</button>
+    </div>
+  </nav>
+  <noscript>This explorer needs JavaScript to switch comparisons. Open the source in R to reproduce the results.</noscript>
+  <div class="wrap layout">
+    <div role="complementary" class="choices">
+      <div id="abc-filter" hidden>
+        <label>Region<select id="abc-area"><option value="goa">Gulf of Alaska</option><option value="bsai">Bering Sea &amp; Aleutian Islands</option></select></label>
+        <label>Species or stock<select id="abc-stock"></select></label>
+        <label>Compare fishing years<select id="abc-period"><option value="first">2025 → 2027 · first year</option><option value="second">2026 → 2028 · second year</option><option value="adjacent">2026 → 2027 · adjacent</option></select></label>
+      </div>
+      <h2 id="abc-case-title">Compare fishing years</h2>
+      <div id="abc-options" role="group" aria-labelledby="abc-case-title"></div>
+      <select id="abc-small" aria-labelledby="abc-case-title"></select>
+      <div class="context" id="abc-context"></div>
+    </div>
+    <section class="workspace" aria-label="Comparison results">
+      <div class="totals" id="abc-numbers" role="status" aria-atomic="true"></div>
+      <div id="abc-mix" hidden>
+        <div class="mix-top"><h2>Choose the 2026 inputs</h2>
+          <div class="buttons">
+            <button type="button" data-mask="0">All 2024</button>
+            <button type="button" data-mask="3">Population only</button>
+            <button type="button" data-mask="127">All 2026</button>
+          </div>
+        </div>
+        <p>Turn on an input to use its 2026 value. Each number on the right shows how much the current result would change if you flipped just that switch.</p>
+        <div id="abc-switches"></div>
+        <div class="mix-footer"><span id="abc-other"></span><button id="download-grid" type="button">All 128 runs ↓ CSV</button></div>
+      </div>
+      <div id="abc-chart">
+        <div class="plot-toolbar">
+          <div id="abc-controls" class="buttons"></div>
+          <div class="tools">
+            <button type="button" id="abc-zoom" title="Enlarge chart" aria-label="Enlarge chart" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+            <button type="button" id="abc-svg" title="Save this chart as a vector graphic">SVG ↓</button>
+            <button type="button" id="abc-csv" title="Save values for this comparison">CSV ↓</button>
+          </div>
+        </div>
+        <div class="plot-key"><span id="abc-units"></span><span id="abc-legend"></span></div>
+        <button type="button" id="abc-figure" title="Enlarge chart" aria-haspopup="dialog"><img id="abc-img" alt=""></button>
+        <div class="takeaway" id="abc-insight"></div>
+        <details id="abc-table"><summary>View chart data</summary><div class="scroll-table" id="abc-values"></div></details>
+      </div>
+    </section>
+  </div>
+  <div class="wrap foot"><span id="abc-note"></span><button type="button" id="abc-about" aria-haspopup="dialog">Sources and assumptions</button></div>
+
+  <dialog id="abc-full" aria-labelledby="abc-zoom-title">
+    <div class="dialog-title"><h2 id="abc-zoom-title"></h2><form method="dialog"><button aria-label="Close chart">✕</button></form></div>
+    <div class="zoom-scroll"><img id="abc-large" alt=""></div>
+  </dialog>
+  <dialog id="abc-info" aria-labelledby="abc-info-heading">
+    <div class="dialog-title"><h2 id="abc-info-heading">Methods &amp; data</h2><form method="dialog"><button aria-label="Close methods">✕</button></form></div>
+    <div class="methods">
+      <h3>Which years are being compared?</h3>
+      <p>The 2024 assessment projected 2025 and 2026. The 2026 assessment projected 2027 and 2028. Matching the first or second forecast year combines the passage of time with revisions to the inputs. The adjacent comparison pairs the old second year with the new first year. All values below are maximum ABC in thousands of metric tons (kt).</p>
+      <div class="scroll-table">
+```
+
+```{r}
+#| label: comparison-table
+#| output: asis
+cat(gt::as_raw_html(summary_gt, inline_css = TRUE))
+```
+
+```{=html}
+      </div>
+      <p>For a common calendar year, the model advances the 2024 population through 2025 and 2026 with its own weights, selectivity, mean recruitment and annual catch of 1,350 kt. The extended 2027 and 2028 values are hypothetical. The 2024 assessment issued advice for 2025 and 2026.</p>
+      <p><b>Time &amp; inputs</b> first advances the older projection to the later fishing year, then replaces the inputs for that same year. The change from the original projection to the extended one depends on the assumed catch and recruitment. The two steps give another breakdown of the full difference. Adding them to the seven contributions would count the change twice.</p>
+      <h3>How the seven contributions add up</h3>
+      <p>The calculation uses the November 18, 2026 EBS pollock matched projection study. It reproduces the historical Scenario 2 projection inputs and the 2026 Model 26.0 primary projections. The adjacent-year calculation extends that study by advancing the older population one year before replacing inputs.</p>
+      <p>The model evaluates all 128 combinations of seven inputs. It averages the change from switching each input across all 5,040 possible orders (the Shapley method). This shares interactions among the inputs. The waterfall displays those averages in one order. The intermediate heights are accounting totals. Use <b>Swap inputs</b> to evaluate specific combinations.</p>
+      <ul>
+        <li><b>Numbers and age composition.</b> The number of age-3+ fish sets the population scale. Dividing numbers at every age, including ages 1–2, by that total gives the age profile. Second-year runs change the starting population and project it forward.</li>
+        <li><b>Selectivity.</b> Both fishing selectivity curves have a maximum of one. With that common scale, the fishing rate at 40% spawning potential falls from 0.634 to 0.513 per year. Rescaling preserves the fishing mortality at each age.</li>
+        <li><b>Weights.</b> Fishery weights convert the catch in numbers to tons. Spawning weights affect reproductive potential and the reference fishing rate.</li>
+        <li><b>Recruitment and catch.</b> Each assessment uses its own constant mean recruitment. Recruitment sets biomass thresholds and supplies new age-1 fish. Annual assumed catches of 1,350 and 1,375 kt determine survival into year two. The first-year maximum ABC uses the population at the start of the year, so changing that year's expected catch has zero effect on it.</li>
+      </ul>
+      <p>The projections use the study's Tier 3 rule. Both endpoints exceed the 40% biomass threshold. Some combinations fall below it. Spawning biomass uses expected catch. The by-age catch uses the rate for maximum ABC. The by-age and input breakdowns each account for the same total change, so use them separately.</p>
+      <p>The saved 2026 fit had a maximum gradient of 1.07 × 10⁻⁶ and a positive-definite Hessian. The archived 2024 fit had a maximum gradient of 5.45 × 10⁻⁴, above the current 10⁻⁴ criterion. A separate reconstruction met the criterion. This replay uses the traced historical projection inputs.</p>
+      <p>These deterministic calculations keep natural mortality and maturity fixed. They describe sensitivity to inputs, with no assessment refit or uncertainty intervals. The historical handoff reproduces archived ABCs to their printed precision. The original 2024 executable remains unverified.</p>
+      <h3>Regional totals and rounded advice</h3>
+      <p>Regional changes sum 22 stock or area categories in metric tons for each region. These are reported ABCs. For example, the Bering Sea pollock values round to 2,417,000 and 1,896,000 t, a decline of 521,000 t. The unrounded projection comparison gives a decline of 520,195 t. Each region includes the full Alaska-wide sablefish ABC, so keep the two totals separate.</p>
+      <p>Earlier values come from Tables 1 and 2 of the March 2025 <a href="https://www.govinfo.gov/content/pkg/FR-2025-03-18/pdf/2025-04406.pdf">BSAI rule</a> and <a href="https://www.govinfo.gov/content/pkg/FR-2025-03-18/pdf/2025-04371.pdf">GOA rule</a>. Later values are December 2026 Council recommendations from Table 1 of motions <a href="https://meetings.npfmc.org/CommentReview/DownloadFile?p=6723dc13-ce1b-46f7-9db7-ca8404dbffcb.pdf&amp;fileName=MOTION%20C5%20BSAI%20Groundfish%20Harvest%20Specs.pdf">C5</a> and <a href="https://meetings.npfmc.org/CommentReview/DownloadFile?p=1deb9baa-d3b7-45f1-9c92-e6d7ef09e3ea.pdf&amp;fileName=MOTION%20C6%20GOA%20Specifications.pdf">C6</a>. See the <a href="https://github.com/jimianelli/ABC_TAC/tree/c6aaeec/data">ABC_TAC data files</a> and <a href="https://jimianelli.github.io/ABC_TAC/time-series.html">time-series explorer</a>.</p>
+    </div>
+  </dialog>
+</div>
+```
+
+```{r}
+#| label: abc-interaction
+#| output: asis
+payload <- jsonlite::toJSON(bundle, digits = NA, auto_unbox = TRUE, dataframe = "rows")
+stopifnot(!grepl("</script", payload, ignore.case = TRUE))
+cat('<script id="abc-bundle" type="application/json">', payload, '</script>\n',
+    '<script>\n', readLines("abc-decomposition.js"), '\n</script>\n', sep = "\n")
+```

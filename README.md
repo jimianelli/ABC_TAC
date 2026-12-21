@@ -1,5 +1,13 @@
 # ABC TAC Analyses
 
+**[Explore ABC changes between the 2024 and 2026 assessments](https://jimianelli.github.io/ABC_TAC/abc-decomposition.html)**
+
+Compare eastern Bering Sea pollock maximum ABC by input or fish age. Switch assumptions, compare forecast horizons, or extend the 2024 inputs to the same fishing year. The extended projections are hypothetical. A separate view sums reported ABC changes by stock for each region.
+
+- [Projection assumptions and numerical checks](data/abc-decomposition/README.md)
+- Run `Rscript tests/check-abc.R` to verify the five comparisons and regional totals. Rebuild the regional input with `Rscript scripts/refresh-abc-stocks.R .` from the repository root.
+- Render with `quarto render doc/abc-decomposition.qmd --to html`. The page embeds the ggplot2 SVGs and data. The browser controls work offline.
+
 **[Explore TAC, ABC and OFL time series, 1986–2028](https://jimianelli.github.io/ABC_TAC/time-series.html)**
 
 Choose the region, species, area and years. Select any combination of total allowable catch (TAC), acceptable biological catch (ABC) and overfishing limit (OFL). Use **Download CSV** for the selected records or **Copy link** to share the view.
