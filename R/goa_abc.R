@@ -48,13 +48,16 @@ goa_grid <- function(file) {
   grid
 }
 
-goa_views <- function(file) {
-  grid <- goa_grid(file)
+goa_views <- function(file, cod=FALSE) {
+  grid <- if(cod) cod_grid(file) else goa_grid(file)
+  east <- cod && "sel2" %in% names(read.csv(file,nrows=1))
+  age <- if(east) 0:14 else if(cod) 0:10 else 1:10
   ends <- grid[c(1,128),]
-  stopifnot(all(round(ends[,1])==c(535,596)), all(round(ends[,2],3)==c(.271,.291)))
+  if(!cod) stopifnot(all(round(ends[,1])==c(535,596)), all(round(ends[,2],3)==c(.271,.291)))
   bits <- 2^(0:6)
   labels <- unname(abc_labels)
   labels[5] <- "Spawning wt. + maturity"
+  if(cod) labels[3:7] <- c("Selectivity + fleet mix","Fishery weight","Mature weight + M","Recruitment","Terminal catch")
   make <- function(key,reported) {
     y <- grid[,key]
     effects <- vapply(bits,function(bit) {
@@ -63,27 +66,39 @@ goa_views <- function(file) {
       sum((y[before+bit+1]-y[before+1])/(7*choose(6,size)))
     },numeric(1))
     model <- y[c(1,128)]
-    stopifnot(max(abs(model-reported))<.8,abs(sum(effects)-diff(model))<1e-8)
+    stopifnot(max(abs(model-reported)) < (if(cod) .002 else .8),abs(sum(effects)-diff(model))<1e-8)
     inputs <- split(read.csv(file),read.csv(file)$year)
     detail <- as.data.frame(grid[,startsWith(colnames(grid),key)])
     names(detail) <- sub(key,"",names(detail),fixed=TRUE)
     names(detail)[1] <- "ABC"
     runs <- data.frame(mask=0:127,grid[,1:5],detail[,1:7])
+    if(cod) runs$forecast_R <- vapply(0:127,function(m) inputs[[1+(bitwAnd(m,32)>0)]]$recruitment[1],numeric(1))
     profile <- function(i,j) {
+      getAge <- function(prefix) {
+        values <- as.numeric(detail[j,paste0(prefix,if(east) 0:20 else age)])
+        if(east) c(values[1:14],sum(values[15:21])) else values
+      }
       d <- inputs[[i]]
-      data.frame(N=as.numeric(detail[j,paste0("N",1:10)]),
-                 abc=as.numeric(detail[j,paste0("catch",1:10)]),
-                 sel=d$sel,fish=d$fish,spawn=d$spawn,maturity=d$maturity)
+      if(east && key=="second") d[c("sel","fish","spawn")] <- d[c("sel2","fish2","spawn2")]
+      if(east && i==1) {
+        # Summarize the older model's tail using projected numbers as weights.
+        tailN <- as.numeric(detail[j,paste0("N",14:20)])
+        for(x in c("sel","fish","spawn")) d[[x]][15] <- weighted.mean(d[[x]][15:21],tailN)
+        d <- head(d,15)
+      }
+      data.frame(N=getAge("N"),abc=getAge("catch"),
+                 sel=d$sel,fish=d$fish,spawn=d$spawn,biology=if(cod) d$M else d$maturity)
     }
-    ages <- merge(cbind(age=1:10,profile(1,1)),cbind(age=1:10,profile(2,128)),
+    ages <- merge(cbind(age=age,profile(1,1)),cbind(age=age,profile(2,128)),
                   by="age", suffixes=c("_old","_new"))
-    case <- list(grid=runs,effects=tibble(effect=effects),goa=TRUE)
+    names(ages) <- sub("^biology",if(cod) "M" else "maturity",names(ages))
+    case <- list(grid=runs,effects=tibble(effect=effects),goa=TRUE,cod=cod)
     spec <- abc_cases[abc_cases$id==key,]
-    vars <- c("abc","N","sel","fish","spawn","maturity")
+    vars <- c("abc","N","sel","fish","spawn",if(cod) "M" else "maturity")
     plots <- function(small) {
       draw <- function(p) if(small) abc_svg(p,5.25,4.5) else abc_svg(p)
       figs <- map(setNames(vars,vars),function(x) draw(abc_at_age(ages,x)))
-      figs$age_delta <- draw(abc_impact(c(paste("Age",1:9),"Age 10+"),ages$abc_new-ages$abc_old,compact=small))
+      figs$age_delta <- draw(abc_impact(c(paste("Age",head(age,-1)),paste0("Age ",max(age),"+")),ages$abc_new-ages$abc_old,compact=small))
       figs$waterfall <- draw(abc_waterfall(case,spec,compact=small))
       figs$ramp <- draw(goa_ramp(runs[c(1,128),]))
       figs
@@ -93,6 +108,8 @@ goa_views <- function(file) {
          compact=abc_svg(abc_impact(sub("wt. + maturity","wt. +\nmaturity",labels,fixed=TRUE),
                                   effects,compact=TRUE),5.25,4.4))
   }
+  if(east) return(list(first=make("first",c(153.617,123.787)),second=make("second",c(141.520,118.299))))
+  if(cod) return(list(first=make("first",c(32.141,41.937)),second=make("second",c(30.193,35.866))))
   list(first=make("first",c(181.022,155.551)),second=make("second",c(133.075,106.221)))
 }
 

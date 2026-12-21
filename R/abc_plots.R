@@ -76,6 +76,7 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
   short <- c("Age-3+\nnumbers", "Age\nmix", "Selectivity", "Fishery\nweight", "Spawning\nweight",
              "Mean\nrecruitment", "Assumed\ncatch")
   if (isTRUE(case$goa)) short[5] <- "Mature\nweight"
+  if (isTRUE(case$cod)) short[3:7] <- c("Selection\n+ fleets","Fishery\nweight","Mature wt.\n+ M","Recruitment","Terminal\ncatch")
   ends <- if (spec$old == spec$new) c("2024\nextended", "2026\ninputs") else
     c(paste0(spec$old, "\nABC"), paste0(spec$new, "\nABC"))
   labels <- c(ends[1], short, ends[2])
@@ -102,6 +103,7 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
     ticks <- pretty(c(0, span), n = 3)
     if (is.null(continuation)) labels <- c(ends[1], unname(abc_labels), ends[2])
     if (isTRUE(case$goa)) labels[6] <- "Mature weight"
+    if (isTRUE(case$cod)) labels[4:8] <- c("Selection + fleets","Fishery weight","Mature wt. + M","Recruitment","Terminal catch")
     return(ggplot(d) + abc_theme() +
       theme(panel.grid.major.x = element_line(colour = abc_rule, linewidth = .35),
             axis.text.y = element_text(size = 11.5, colour = abc_ink, lineheight = .96)) +
@@ -184,7 +186,7 @@ abc_at_age <- function(ages, what) {
     theme(panel.grid.major.y = element_line(colour = abc_rule, linewidth = .35)) +
     scale_fill_manual(values = c(abc_old, abc_new)) +
     scale_colour_manual(values = c(abc_old, abc_new)) +
-    scale_x_continuous(breaks = seq_len(last), labels = c(seq_len(last-1), paste0(last,"+")), limits = c(.4, last+.6), expand = c(0, 0)) +
+    scale_x_continuous(breaks = ages$age, labels = c(head(ages$age,-1),paste0(max(ages$age),"+")), limits = range(ages$age)+c(-.6,.6), expand = c(0, 0)) +
     scale_y_continuous(expand = expansion(mult = c(0, .09)), limits = c(0, NA)) +
     labs(x = "Age (years)") + theme(axis.title.x = element_text(size = 11, margin = margin(t = 7), colour = abc_grey))
   if (is_bar) {

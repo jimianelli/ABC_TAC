@@ -82,8 +82,33 @@ async function check() {
         await p.click('[data-panel="waterfall"]');
       }
     }
+    await p.click('[data-panel="waterfall"]');
     await p.click("#goa-back");
     await p.selectOption("#abc-period","first");
+    for(const east of [false,true]){
+      await p.selectOption("#abc-area",east?"bsai":"goa");
+      await p.selectOption("#abc-stock","Pacific cod");
+      await p.click("#abc-controls button:first-of-type");
+      for (const h of ["first","second"]) {
+        await p.selectOption("#abc-period",h);
+        for(const key of ["waterfall","impact","ramp","ages"]) {
+          await p.click('[data-panel="'+key+'"]');
+          await picture(key==="ages"?(east?15:11):key==="ramp"||east?12:10,"Pacific cod");
+          if(key==="ages") for(const type of [...ageTypes,"M"]) {
+            await p.selectOption("#goa-age",type);
+            await picture(east?15:11,"Pacific cod");
+          }
+        }
+        await p.click('[data-panel="swap"]');
+        await p.click('[data-mask="127"]');
+        assert((await p.innerText("#abc-other")).includes(east?"218.6":"64.3"));
+        assert.equal((await download("download-grid")).split("\n").length,129);
+        await p.click('[data-mask="0"]');
+      }
+      await p.click('[data-panel="waterfall"]');
+      await p.click("#goa-back");
+      await p.selectOption("#abc-period","first");
+    }
     for (const area of ["goa","bsai"]) {
       await p.selectOption("#abc-area",area);
       const stocks = await p.locator("#abc-stock option").allTextContents();

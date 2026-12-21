@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa, cod, east } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -259,16 +259,16 @@
   ];
   function switches() {
     const gulf=isGoa();
-    const effects=gulf?goa[period].labels.map(name=>({name})):cases[id].effects;
-    const grid=gulf?goa[period].runs:cases[id].grid, here=grid[mask];
-    if($("switches").dataset.gulf!==String(gulf)) {
+    const effects=gulf?gulfCase().labels.map(name=>({name})):cases[id].effects;
+    const grid=gulf?gulfCase().runs:cases[id].grid, here=grid[mask];
+    if($("switches").dataset.gulf!==String(gulf && gulfTitle())) {
       $("switches").replaceChildren();
-      $("switches").dataset.gulf=String(gulf);
+      $("switches").dataset.gulf=String(gulf && gulfTitle());
     }
     if (!$("switches").children.length) {
       $("switches").innerHTML = effects.map((e, i) =>
         `<label><input type="checkbox" role="switch" aria-label="Use 2026 ${e.name}" data-index="${i}">
-         <span><b>${e.name}</b><small>${gulf && i===4?"Spawning weight and proportion mature":explain[i]}</small></span><span class="year"></span><strong></strong></label>`
+         <span><b>${e.name}</b><small>${gulf && isCod()?codHelp[i]:gulf && i===4?"Spawning weight and proportion mature":explain[i]}</small></span><span class="year"></span><strong></strong></label>`
       ).join("");
     }
     Array.from($("switches").children).forEach((label, i) => {
@@ -288,8 +288,15 @@
   let period = allowed(["first","second","adjacent"],"period");
   const goaAge = {...ageTypes, maturity:["Maturity","Proportion mature","maturity","fraction",3]};
   let panel = allowed(["waterfall","impact","ramp","ages","swap"],"panel");
-  let measure = allowed(Object.keys(goaAge),"measure");
-  const isGoa = () => view==="species" && bio && stock==="Pollock" && area==="goa" && period!=="adjacent";
+  const codAge={...ageTypes,sel:["Selectivity","Fleet-weighted selectivity","sel","relative",4],spawn:["Mature weight","Mature female weight per population fish (kg)","spawn","kg",5],M:["Natural mortality","Natural mortality per year","M","per year",4]};
+  let measure = allowed(Object.keys({...goaAge,...codAge}),"measure");
+  const isCod = () => stock==="Pacific cod";
+  const isEast = () => isCod() && area==="bsai";
+  const gulfCase = () => (isEast()?east:isCod()?cod:goa)[period];
+  const gulfTitle = () => isEast()?"EBS Pacific cod":isCod()?"GOA Pacific cod":"GOA pollock W/C/WYK";
+  const gulfFile = () => isEast()?"ebs-pacific-cod-":isCod()?"goa-pacific-cod-":"goa-pollock-";
+  const codHelp=["Terminal abundance at ages 3+","Terminal age distribution","Selectivity and relative fishing effort","Effective kg per fish","Mature female weight and natural mortality","Benchmark and forecast recruitment","Total catch in the assessment year"];
+  const isGoa = () => view==="species" && bio && (isCod() || (area==="goa" && stock==="Pollock")) && period!=="adjacent";
   $("goanav").onclick = e => {
     if (e.target.dataset.panel) { panel=e.target.dataset.panel; render(); }
   };
@@ -297,7 +304,7 @@
     const a=g.runs[0], b=g.runs[127], swap=panel==="swap";
     $("goanav").hidden=false;
     $("goanav").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",el.dataset.panel===panel));
-    $("app").querySelector(".eyebrow").textContent="Gulf of Alaska pollock / 2024 & 2026 assessments";
+    $("app").querySelector(".eyebrow").textContent=gulfTitle()+" / 2024 & 2026 assessments";
     $("mix").hidden=!swap; $("chart").hidden=swap;
     if(swap){
       const r=g.runs[mask], delta=r.ABC-a.ABC;
@@ -308,8 +315,11 @@
       return;
     }
     if(panel==="impact") return;
+    const metricsByAge=isCod()?codAge:goaAge;
+    if(!Object.hasOwn(metricsByAge,measure)) measure="abc";
     const key=panel==="ages"?measure:panel;
     let title="Seven input contributions", note="Order-averaged contributions. Mature weight combines spawning weight and maturity.";
+    if(isCod()) note="Mature weight moves with natural mortality. The terminal catch sets removals before the forecast.";
     if(panel==="ramp"){
       title="Tier 3 ramp and B40%";
       note="Each point uses its own B40%. The ramp difference is already included in the seven contributions.";
@@ -318,37 +328,42 @@
       $("legend").innerHTML='<i class="old"></i>2024 inputs <i class="pos"></i>2026 inputs';
       $("insight").innerHTML=`<b>Change at full F40% ${signed(b.full-a.full,2)} kt · Change from ramp ${signed(b.ramp-a.ramp,2)} kt</b><br>
         At each projected population, the ramp reduces catch by ${n(-a.ramp,2)} and ${n(-b.ramp,2)} kt respectively. These two changes sum to the reconstructed ABC change. The seven inputs already include the ramp response.<br><br>
-        <b>B40% rose from ${n(a.B40)} to ${n(b.B40)} kt.</b> Mean recruitment contributed ${signed(rec,2)} kt and unfished spawning biomass per recruit contributed ${signed(spr,2)} kt. These are biomass changes, separate from catch.`;
+        <b>B40% moved from ${n(a.B40)} to ${n(b.B40)} kt.</b> ${isCod()?"Benchmark recruitment":"Mean recruitment"} contributed ${signed(rec,2)} kt and unfished spawning biomass per recruit contributed ${signed(spr,2)} kt. These are biomass changes, separate from catch.`;
       const rows=[["Mean recruitment (million)","R",0],["Unfished spawning kg per recruit","SPR0",5],["B40% (kt)","B40",2],["SSB at ABC (kt)","SSB",2],["SSB / B40%","ratio",4],["F40%","F40",4],["F at ABC","F_ABC",4],["F / F40%","multiplier",4],["Catch at full F40% (kt)","full",3],["Ramp effect (kt)","ramp",3],["Maximum ABC (kt)","ABC",3]];
+      if(isCod()) rows.splice(0,1,["Benchmark recruitment (million)","R",3],["Forecast recruitment (million)","forecast_R",3]);
       table(["Quantity",2024+k,2026+k,"Change"],rows.map(([l,x,d])=>[l,n(a[x],d),n(b[x],d),signed(b[x]-a[x],d)]));
       currentCSV=rows.map(([quantity,x])=>({quantity,from:2024+k,to:2026+k,old:a[x],updated:b[x],change:b[x]-a[x],B40_recruitment_effect_kt:rec,B40_spr_effect_kt:spr}));
     } else if(panel==="ages"){
-      const [label,units,x,unit,dp]=goaAge[key], scale=x==="N"?1000:1;
-      title=label+" · ages 1–10+";
+      const [label,units,x,unit,dp]=metricsByAge[key], scale=x==="N"?1000:1;
+      title=label+(isEast()?" · ages 0–14+":isCod()?" · ages 0–10+":" · ages 1–10+");
       note="Blue represents 2024 inputs and teal 2026 inputs. Age 10+ includes older fish.";
       $("controls").insertAdjacentHTML("beforeend",'<select aria-label="GOA age measure" id="goa-age"></select>');
       const select=document.getElementById("goa-age");
-      for(const [v,[name]] of Object.entries(goaAge))select.add(new Option(name,v));
+      for(const [v,[name]] of Object.entries(metricsByAge))select.add(new Option(name,v));
       select.value=measure;
       $("units").textContent=units;
       if(key!=="age_delta") $("legend").innerHTML='<i class="old"></i>2024 inputs <i class="pos"></i>2026 inputs';
       else note="Changes in projected catch at maximum ABC. Age 10+ includes older fish.";
-      const d=g.ages.map(r=>r.abc_new-r.abc_old), ageLabel=i=>i===9?"10+":i+1;
+      const d=g.ages.map(r=>r.abc_new-r.abc_old), ageLabel=i=>i===g.ages.length-1?g.ages[i].age+"+":g.ages[i].age;
       $("insight").textContent=`The largest loss in catch at maximum ABC is at age ${ageLabel(d.indexOf(Math.min(...d)))} (${signed(Math.min(...d),2)} kt). The age contributions sum to ${signed(b.ABC-a.ABC,2)} kt across all inputs. Age 10+ includes all older fish.`;
+      if(isEast()){
+        $("insight").textContent=$("insight").textContent.replace("10+","14+");
+        note=note.replace("10+","14+");
+      }
       table(["Age",2024+k+" ("+unit+")",2026+k+" ("+unit+")","Change"],g.ages.map((r,i)=>[ageLabel(i),n(r[x+"_old"]/scale,dp),n(r[x+"_new"]/scale,dp),signed((r[x+"_new"]-r[x+"_old"])/scale,dp)]));
       currentCSV=g.ages.map((r,i)=>({from:2024+k,to:2026+k,age:ageLabel(i),measure:label,unit,old:r[x+"_old"]/scale,updated:r[x+"_new"]/scale,change:(r[x+"_new"]-r[x+"_old"])/scale}));
     } else $("units").textContent="Reconstructed maximum ABC (kt)";
-    currentTitle="GOA pollock W/C/WYK · "+caseLabels[period]+" · "+title;
-    currentSVG=exportFigure(g.charts[key],currentTitle,$("units").textContent+" · Rounded SAFE inputs",note);
+    currentTitle=gulfTitle()+" · "+caseLabels[period]+" · "+title;
+    currentSVG=exportFigure(g.charts[key],currentTitle,$("units").textContent+(isCod()?" · Stock Synthesis":" · Rounded SAFE inputs"),note);
     $("img").src=imgURI((narrow.matches?g.mobile:g.charts)[key]); $("img").alt=currentTitle;
-    currentFile="goa-pollock-"+period+"-"+key;
+    currentFile=gulfFile()+period+"-"+key;
   }
 
   function goaBreakdown() {
-    const g = goa[period], [a,b] = g.model, [old,now] = g.reported;
+    const g = gulfCase(), [a,b] = g.model, [old,now] = g.reported;
     const gap = now-old-(b-a);
     const k = period === "first" ? 1 : 2;
-    $("controls").innerHTML = '<button type="button" id="goa-back">← GOA total</button>';
+    $("controls").innerHTML = '<button type="button" id="goa-back">← Reported totals</button>';
     document.getElementById("goa-back").onclick = () => {bio=false;render();};
     $("numbers").innerHTML = `<div><span>Rebuilt · ${2024+k}</span><strong>${n(a,2)} kt</strong></div><span>→</span><div><span>Rebuilt · ${2026+k}</span><strong>${n(b,2)} kt</strong></div><div class="net"><span>W/C/WYK change</span><strong class="down">${signed(b-a,2)} kt</strong></div>`;
     $("app").querySelector(".mast h1").textContent = "GOA pollock ABC breakdown";
@@ -358,12 +373,30 @@
     $("context").innerHTML = "<h3>Seven inputs · 128 combinations</h3><p>Each contribution averages all 5,040 orders. Spawning weight and maturity change together. Catch assumptions include the assessment year.</p><p>Choose either matched horizon. Adjacent years show reported totals only.</p>";
     $("note").textContent = "Approximate deterministic replay · 1 kt = 1,000 metric tons · See Methods & data for GOA sources.";
     $("insight").innerHTML = `<b>Reported W/C/WYK ABC fell from ${n(old,3)} to ${n(now,3)} kt.</b> The seven inputs explain ${signed(b-a,3)} kt of the change. The remaining ${signed(gap,3)} kt is the replay difference. Southeast Outside adds −4.049 kt separately, giving ${signed(now-old-4.049,3)} kt Gulf-wide.`;
-    currentTitle = "GOA pollock W/C/WYK · "+caseLabels[period]+" · "+signed(b-a,2)+" kt";
+    currentTitle = gulfTitle()+" · "+caseLabels[period]+" · "+signed(b-a,2)+" kt";
     currentSVG = exportFigure(g.plot,currentTitle,"Reconstructed maximum ABC contributions (kt) · 128 combinations","Rounded SAFE inputs, fixed recruitment. Spawning weights include maturity. Southeast Outside excluded.");
     $("img").src = imgURI(narrow.matches ? g.compact : g.plot); $("img").alt=currentTitle;
-    currentFile="goa-pollock-"+period+"-decomposition";
+    currentFile=gulfFile()+period+"-decomposition";
     currentCSV=g.labels.map((input,i)=>({input,contribution_kt:g.effects[i],from:2024+k,to:2026+k,model_old_kt:a,model_new_kt:b,reported_old_kt:old,reported_new_kt:now,replay_gap_kt:gap,seo_change_kt:-4.049}));
     table(["Projection input","Change (kt)"],[...currentCSV.map(r=>[r.input,signed(r.contribution_kt,3)]),["Reconstructed change",signed(b-a,3)],["Replay difference",signed(gap,3)],["Reported W/C/WYK",signed(now-old,3)],["Southeast Outside","−4.049"],["GOA total",signed(now-old-4.049,3)]]);
+    if(isCod()){
+      $("app").querySelector(".mast h1").textContent=gulfTitle()+" ABC breakdown";
+      $("app").querySelector(".mast p").textContent = isEast()?"Models 24.1 and 26.1 · Eastern Bering Sea only":"Model 24.0 · Tier 3b · Stock Synthesis forecasts";
+      $("numbers").lastElementChild.innerHTML='<span>Rebuilt change</span><strong class="'+tone(b-a)+'">'+signed(b-a,3)+' kt</strong>';
+      $("context").innerHTML="<h3>Seven inputs · 128 combinations</h3><p>Contributions average all 5,040 swap orders. Natural mortality moves with mature weight. Recruitment switches benchmark and forecast values together.</p><p>Each second-year projection removes its own first-year ABC.</p>";
+      $("note").textContent="Age-based replay of rounded SS3 output · 1 kt = 1,000 t";
+      $("insight").textContent="Reported ABC moved from "+n(old,3)+" to "+n(now,3)+" kt. The seven contributions total "+signed(b-a,3)+" kt. The remaining difference is "+signed(gap*1000,2)+" t.";
+      currentSVG=exportFigure(g.plot,currentTitle,"Order-averaged ABC contributions (kt)",gulfTitle()+" · SS3 · 128 combinations");
+      const extra=[];
+      if(isEast()){
+        const ai=k===1?-.403:0;
+        currentCSV.forEach(r=>r.ai_change_kt=ai);
+        extra.push(["Aleutian Islands",signed(ai,3)],["BSAI total",signed(now-old+ai,3)]);
+        $("context").innerHTML+="<p>Age 14+ combines older fish. Mixed runs use the 2024 age proportions within that group. The Aleutian Islands change is separate.</p>";
+      }
+      currentCSV.forEach(r=>delete r.seo_change_kt);
+      table(["Projection input","Change (kt)"],[...currentCSV.map(r=>[r.input,signed(r.contribution_kt,3)]),["Rebuilt change",signed(b-a,3)],["Replay difference",signed(gap,4)],["Reported change",signed(now-old,3)],...extra]);
+    }
     goaPanel(g,k);
   }
 
@@ -382,7 +415,7 @@
     $("app").querySelector(".mast h1").textContent = "How stock ABC changed";
     $("app").querySelector(".eyebrow").textContent = "Alaska groundfish / 2024 & 2026 cycles";
     $("app").querySelector(".mast p").textContent = "Compare reported ABCs for any stock in either region.";
-    const eligible = area==="goa" && stock==="Pollock" && period!=="adjacent";
+    const eligible = (isCod() || (area==="goa" && stock==="Pollock")) && period!=="adjacent";
     if (!eligible) bio=false;
     if (bio) return goaBreakdown();
     $("numbers").innerHTML = `<div><span>2024 cycle · ${2025+i}</span><strong>${n(a,0)} <small>t</small></strong></div><span class="arrow">→</span>
@@ -406,7 +439,7 @@
     $("controls").append(toggle);
     $("units").textContent = "Reported ABC (metric tons)";
     $("legend").innerHTML = '<i class="old"></i>2024 cycle <i class="pos"></i>2026 Council';
-    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>EBS and GOA pollock have seven-factor projections for matched horizons. Select the breakdown for age profiles, input swaps and the Tier 3 ramp.</p>";
+    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>EBS and GOA pollock and Pacific cod have seven-factor projections for matched horizons. Select the breakdown for age profiles, input swaps and the Tier 3 ramp.</p>";
     const steps = v.slice(i+1,j+1).map((y,k)=>[2025+i+k,2026+i+k,y-v[i+k]]);
     $("insight").innerHTML = "<b>"+caseLabels[period]+" in two-year advice</b><br>"+steps.map(([from,to,d])=>from+" → "+to+" ("+(from===2026?"between cycles":"within cycle")+")  <b>"+signed(d,0)+" t</b>").join(" &nbsp; · &nbsp; ");
     $("note").textContent = "2025–26 specifications from the 2024 cycle · 2027–28 Council recommendations · Alaska-wide sablefish appears in both regions.";
@@ -418,7 +451,7 @@
     if (breakdown) {
       const ofl=item.ofl, gap=ofl.map((o,k)=>o-v[k]);
       const limit=ofl[j]-ofl[i], effect=gap[i]-gap[j];
-      $("context").innerHTML="<h3>Reading the steps</h3><p>The gap is the overfishing limit (OFL) minus ABC. A wider gap lowers ABC at a given OFL. A narrower gap raises it.</p><p>This accounts for changes in reported limits. Identifying biological drivers requires stock-specific projections, available here for EBS and GOA pollock at matched horizons.</p>";
+      $("context").innerHTML="<h3>Reading the steps</h3><p>The gap is the overfishing limit (OFL) minus ABC. A wider gap lowers ABC at a given OFL. A narrower gap raises it.</p><p>This accounts for changes in reported limits. Identifying biological drivers requires stock-specific projections, available here for EBS and GOA pollock and Pacific cod at matched horizons.</p>";
       $("legend").textContent="ABC change = OFL change − change in gap";
       $("insight").textContent="OFL change "+signed(limit,0)+" t   ·   Gap effect "+signed(effect,0)+" t   ·   ABC change "+signed(diff,0)+" t";
       currentFile+="-breakdown";
@@ -482,8 +515,8 @@
   $("svg").onclick = () => save(currentSVG, currentFile + ".svg", "image/svg+xml;charset=utf-8");
   $("csv").onclick = () => csv(currentCSV, currentFile);
   document.getElementById("download-grid").onclick = () => {
-    if(isGoa()) return csv(goa[period].runs.map(r=>({period,selected:r.mask===mask,...r,
-      ...Object.fromEntries(goa[period].labels.map((label,i)=>[label,bitOn(r.mask,i)?2026:2024]))})), "goa-pollock-"+period+"-runs");
+    if(isGoa()) return csv(gulfCase().runs.map(r=>({period,selected:r.mask===mask,...r,
+      ...Object.fromEntries(gulfCase().labels.map((label,i)=>[label,bitOn(r.mask,i)?2026:2024]))})), gulfFile()+period+"-runs");
     const { grid, meta, effects } = cases[id];
     csv(grid.map(r => ({comparison:id, old_target_year:meta.old, new_target_year:meta.new, hypothetical_2024_extension:calendar(),
       mask:r.mask, selected:mask === r.mask,

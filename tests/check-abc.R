@@ -103,3 +103,37 @@ for (obj in x) {
   cat(sprintf("EBS B40 %.3f -> %.3f kt | recruitment %+.3f | SPR %+.3f | SSB/B40 %.4f -> %.4f | %d mixed cases on ramp\n",
               e$B40[1],e$B40[2],rec,spr,e$ratio[1],e$ratio[2],sum(d$ramp<0)))
 }
+
+source("R/cod_abc.R")
+cod <- cod_grid("data/abc-decomposition/goa-cod.csv")
+stopifnot(nrow(cod)==128L,all(is.finite(cod)),
+          max(abs(cod[c(1,128),"B40"]-c(65.434,64.3494)))<.001,
+          max(abs(cod[c(1,128),"F40"]-c(.649069,.696129)))<2e-6)
+for (h in c("first","second")) {
+  y <- cod[,h]
+  reported <- if(h=="first") c(32.141,41.937) else c(30.193,35.866)
+  getcol <- function(key) cod[,paste0(h,key)]
+  stopifnot(max(abs(y[c(1,128)]-reported))<.0011,
+            max(abs(rowSums(getcol(paste0("catch",0:10)))-y))<1e-9,
+            max(abs(y-getcol("full")-getcol("ramp")))<1e-9,
+            max(abs(getcol("multiplier")-pmin(1,pmax(0,(getcol("ratio")-.05)/.95))))<1e-9)
+  cat("PASS | GOA cod",h,"ABC (kt)",y[c(1,128)],"| 128 runs, age totals and ramp\n")
+}
+
+east <- cod_grid("data/abc-decomposition/ebs-cod.csv")
+stopifnot(nrow(east)==128L,all(is.finite(east)),
+          max(abs(east[c(1,128),"B40"]-c(224.766,218.562)))<.001,
+          max(abs(east[c(1,128),"F40"]-c(.362956,.354067)))<.000013)
+for (h in c("first","second")) {
+  y <- east[,h]
+  reported <- if(h=="first") c(153.617,123.787) else c(141.520,118.299)
+  ai <- if(h=="first") c(13.376,12.973) else c(12.973,12.973)
+  bsai <- filter(stocks[[if(h=="first") "bsai1" else "bsai2"]]$rows, stock=="Pacific cod")
+  getcol <- function(key) east[,paste0(h,key)]
+  stopifnot(all(round(1000*(reported+ai))==c(bsai$old_t,bsai$new_t)),
+            max(abs(y[c(1,128)]-reported))<.002,
+            max(abs(rowSums(getcol(paste0("catch",0:20)))-y))<1e-9,
+            max(abs(y-getcol("full")-getcol("ramp")))<1e-9,
+            max(abs(getcol("multiplier")-pmin(1,pmax(0,(getcol("ratio")-.05)/.95))))<1e-9)
+  cat("PASS | EBS cod",h,"ABC (kt)",y[c(1,128)],"| 128 runs, BSAI totals, ages and ramp\n")
+}
