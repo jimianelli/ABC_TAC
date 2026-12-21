@@ -93,16 +93,19 @@ async function check() {
         await p.selectOption("#abc-period",h);
         for(const key of ["waterfall","impact","ramp","ages"]) {
           await p.click('[data-panel="'+key+'"]');
-          await picture(key==="ages"?(east?15:11):key==="ramp"||east?12:10,"Pacific cod");
+          await picture(key==="ages"?(east?15:11):key==="ramp"?14:east?13:11,"Pacific cod");
           if(key==="ages") for(const type of [...ageTypes,"M"]) {
             await p.selectOption("#goa-age",type);
             await picture(east?15:11,"Pacific cod");
           }
         }
         await p.click('[data-panel="swap"]');
-        await p.click('[data-mask="127"]');
+        assert.equal(await p.locator("#abc-switches input").count(),8);
+        await p.locator("#abc-switches input").nth(7).evaluate(el=>el.click());
+        assert((await p.url()).includes("mask=128"));
+        await p.click('[data-mask="255"]');
         assert((await p.innerText("#abc-other")).includes(east?"218.6":"64.3"));
-        assert.equal((await download("download-grid")).split("\n").length,129);
+        assert.equal((await download("download-grid")).split("\n").length,257);
         await p.click('[data-mask="0"]');
       }
       await p.click('[data-panel="waterfall"]');

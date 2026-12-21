@@ -20,9 +20,10 @@ cod_grid <- function(file) {
     wt <- pick(4)
     bio <- pick(5)
     rec <- pick(6)
-    M <- bio$M
+    mortality <- pick(8)
+    M <- mortality$M
     spr <- function(f) {
-      z <- bio$refM+f*sel$refSel
+      z <- mortality$refM+f*sel$refSel
       l <- c(1,exp(-cumsum(z[1:(last-1)])))
       l[last] <- l[last]/(-expm1(-z[last]))
       sum(l*bio$refSpawn)
@@ -55,7 +56,7 @@ cod_grid <- function(file) {
     }
     ans
   }
-  grid <- t(vapply(0:127,run,run(0)))
+  grid <- t(vapply(0:255,run,run(0)))
   colnames(grid) <- sub("^(first|second)ABC$","\\1",colnames(grid))
   grid
 }

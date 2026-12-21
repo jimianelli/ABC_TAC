@@ -52,27 +52,35 @@ goa_views <- function(file, cod=FALSE) {
   grid <- if(cod) cod_grid(file) else goa_grid(file)
   east <- cod && "sel2" %in% names(read.csv(file,nrows=1))
   age <- if(east) 0:14 else if(cod) 0:10 else 1:10
-  ends <- grid[c(1,128),]
+  nr <- nrow(grid)
+  masks <- seq_len(nr)-1L
+  ends <- grid[c(1,nr),]
   if(!cod) stopifnot(all(round(ends[,1])==c(535,596)), all(round(ends[,2],3)==c(.271,.291)))
-  bits <- 2^(0:6)
+  k <- if(cod) 8L else 7L
+  bits <- 2^(seq_len(k)-1)
   labels <- unname(abc_labels)
   labels[5] <- "Spawning wt. + maturity"
-  if(cod) labels[3:7] <- c("Selectivity + fleet mix","Fishery weight","Mature weight + M","Recruitment","Terminal catch")
+  if(cod) labels[3:8] <- c("Selectivity + fleet mix","Fishery weight","Mature weight","Recruitment","Terminal catch","Natural mortality")
   make <- function(key,reported) {
     y <- grid[,key]
-    effects <- vapply(bits,function(bit) {
-      before <- (0:127)[bitwAnd(0:127,bit)==0]
+    attribute_change <- function(y) vapply(bits,function(bit) {
+      before <- (masks)[bitwAnd(masks,bit)==0]
       size <- vapply(before,function(m) sum(bitwAnd(m,bits)>0),integer(1))
-      sum((y[before+bit+1]-y[before+1])/(7*choose(6,size)))
+      sum((y[before+bit+1]-y[before+1])/(k*choose(k-1,size)))
     },numeric(1))
-    model <- y[c(1,128)]
+    effects <- attribute_change(y)
+    model <- y[c(1,nr)]
     stopifnot(max(abs(model-reported)) < (if(cod) .002 else .8),abs(sum(effects)-diff(model))<1e-8)
     inputs <- split(read.csv(file),read.csv(file)$year)
     detail <- as.data.frame(grid[,startsWith(colnames(grid),key)])
     names(detail) <- sub(key,"",names(detail),fixed=TRUE)
     names(detail)[1] <- "ABC"
-    runs <- data.frame(mask=0:127,grid[,1:5],detail[,1:7])
-    if(cod) runs$forecast_R <- vapply(0:127,function(m) inputs[[1+(bitwAnd(m,32)>0)]]$recruitment[1],numeric(1))
+    runs <- data.frame(mask=masks,grid[,1:5],detail[,1:7])
+    if(cod){
+      runs$M_projection <- vapply(masks,function(m) inputs[[1+(bitwAnd(m,128)>0)]]$M[1],numeric(1))
+      runs$M_benchmark <- vapply(masks,function(m) inputs[[1+(bitwAnd(m,128)>0)]]$refM[1],numeric(1))
+    }
+    if(cod) runs$forecast_R <- vapply(masks,function(m) inputs[[1+(bitwAnd(m,32)>0)]]$recruitment[1],numeric(1))
     profile <- function(i,j) {
       getAge <- function(prefix) {
         values <- as.numeric(detail[j,paste0(prefix,if(east) 0:20 else age)])
@@ -89,7 +97,7 @@ goa_views <- function(file, cod=FALSE) {
       data.frame(N=getAge("N"),abc=getAge("catch"),
                  sel=d$sel,fish=d$fish,spawn=d$spawn,biology=if(cod) d$M else d$maturity)
     }
-    ages <- merge(cbind(age=age,profile(1,1)),cbind(age=age,profile(2,128)),
+    ages <- merge(cbind(age=age,profile(1,1)),cbind(age=age,profile(2,nr)),
                   by="age", suffixes=c("_old","_new"))
     names(ages) <- sub("^biology",if(cod) "M" else "maturity",names(ages))
     case <- list(grid=runs,effects=tibble(effect=effects),goa=TRUE,cod=cod)
@@ -100,10 +108,10 @@ goa_views <- function(file, cod=FALSE) {
       figs <- map(setNames(vars,vars),function(x) draw(abc_at_age(ages,x)))
       figs$age_delta <- draw(abc_impact(c(paste("Age",head(age,-1)),paste0("Age ",max(age),"+")),ages$abc_new-ages$abc_old,compact=small))
       figs$waterfall <- draw(abc_waterfall(case,spec,compact=small))
-      figs$ramp <- draw(goa_ramp(runs[c(1,128),]))
+      figs$ramp <- draw(goa_ramp(runs[c(1,nr),]))
       figs
     }
-    list(runs=runs,ages=ages,charts=plots(FALSE),mobile=plots(TRUE),model=model,reported=reported,effects=effects,labels=labels,
+    list(mRamp=if(cod) attribute_change(runs$ramp)[8] else NULL,runs=runs,ages=ages,charts=plots(FALSE),mobile=plots(TRUE),model=model,reported=reported,effects=effects,labels=labels,
          plot=abc_svg(abc_impact(labels,effects)),
          compact=abc_svg(abc_impact(sub("wt. + maturity","wt. +\nmaturity",labels,fixed=TRUE),
                                   effects,compact=TRUE),5.25,4.4))

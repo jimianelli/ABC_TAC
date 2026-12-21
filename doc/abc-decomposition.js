@@ -16,7 +16,7 @@
   let view = allowed(views, "view"), id = allowed(Object.keys(cases), "case"),
       region = allowed(Object.keys(regions), "region"), chart = allowed(["waterfall", "impact", "time","ramp"], "chart"),
       age = allowed(Object.keys(ageTypes), "age"), mask = Number(q.get("mask"));
-  if (!Number.isInteger(mask) || mask < 0 || mask > 127) mask = 0;
+  if (!Number.isInteger(mask) || mask < 0 || mask > 255) mask = 0;
   let currentSVG, currentTitle, currentCSV, currentFile;
   const n = (x, dp = 1) => x.toLocaleString("en-US", {minimumFractionDigits: dp, maximumFractionDigits: dp});
   const signed = (x, dp = 1) => Math.abs(x) < 1e-8 ? "0" :
@@ -295,13 +295,13 @@
   const gulfCase = () => (isEast()?east:isCod()?cod:goa)[period];
   const gulfTitle = () => isEast()?"EBS Pacific cod":isCod()?"GOA Pacific cod":"GOA pollock W/C/WYK";
   const gulfFile = () => isEast()?"ebs-pacific-cod-":isCod()?"goa-pacific-cod-":"goa-pollock-";
-  const codHelp=["Terminal abundance at ages 3+","Terminal age distribution","Selectivity and relative fishing effort","Effective kg per fish","Mature female weight and natural mortality","Benchmark and forecast recruitment","Total catch in the assessment year"];
+  const codHelp=["Terminal abundance at ages 3+","Terminal age distribution","Selectivity and relative fishing effort","Effective kg per fish","Mature female weight","Benchmark and forecast recruitment","Total catch in the assessment year","Forecast and benchmark M"];
   const isGoa = () => view==="species" && bio && (isCod() || (area==="goa" && stock==="Pollock")) && period!=="adjacent";
   $("goanav").onclick = e => {
     if (e.target.dataset.panel) { panel=e.target.dataset.panel; render(); }
   };
   function goaPanel(g,k) {
-    const a=g.runs[0], b=g.runs[127], swap=panel==="swap";
+    const a=g.runs[0], b=g.runs.at(-1), swap=panel==="swap";
     $("goanav").hidden=false;
     $("goanav").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",el.dataset.panel===panel));
     $("app").querySelector(".eyebrow").textContent=gulfTitle()+" / 2024 & 2026 assessments";
@@ -319,17 +319,21 @@
     if(!Object.hasOwn(metricsByAge,measure)) measure="abc";
     const key=panel==="ages"?measure:panel;
     let title="Seven input contributions", note="Order-averaged contributions. Mature weight combines spawning weight and maturity.";
-    if(isCod()) note="Mature weight moves with natural mortality. The terminal catch sets removals before the forecast.";
+    if(isCod()){title="Eight input contributions";note="Natural mortality changes survival and reference points. Contributions average all 40,320 orders."; }
     if(panel==="ramp"){
       title="Tier 3 ramp and B40%";
-      note="Each point uses its own B40%. The ramp difference is already included in the seven contributions.";
+      note="Each point uses its own B40%. The ramp difference is already included in the input contributions.";
       const rec=.2*(b.R-a.R)*(a.SPR0+b.SPR0), spr=b.B40-a.B40-rec;
       $("units").textContent="Tier 3 fishing rate relative to F40%";
       $("legend").innerHTML='<i class="old"></i>2024 inputs <i class="pos"></i>2026 inputs';
       $("insight").innerHTML=`<b>Change at full F40% ${signed(b.full-a.full,2)} kt · Change from ramp ${signed(b.ramp-a.ramp,2)} kt</b><br>
-        At each projected population, the ramp reduces catch by ${n(-a.ramp,2)} and ${n(-b.ramp,2)} kt respectively. These two changes sum to the reconstructed ABC change. The seven inputs already include the ramp response.<br><br>
+        At each projected population, the ramp reduces catch by ${n(-a.ramp,2)} and ${n(-b.ramp,2)} kt respectively. These two changes sum to the reconstructed ABC change. The input contributions already include the ramp response.<br><br>
         <b>B40% moved from ${n(a.B40)} to ${n(b.B40)} kt.</b> ${isCod()?"Benchmark recruitment":"Mean recruitment"} contributed ${signed(rec,2)} kt and unfished spawning biomass per recruit contributed ${signed(spr,2)} kt. These are biomass changes, separate from catch.`;
       const rows=[["Mean recruitment (million)","R",0],["Unfished spawning kg per recruit","SPR0",5],["B40% (kt)","B40",2],["SSB at ABC (kt)","SSB",2],["SSB / B40%","ratio",4],["F40%","F40",4],["F at ABC","F_ABC",4],["F / F40%","multiplier",4],["Catch at full F40% (kt)","full",3],["Ramp effect (kt)","ramp",3],["Maximum ABC (kt)","ABC",3]];
+      if(isCod()){
+        rows.push(["Projection M per year","M_projection",5],["Benchmark M per year","M_benchmark",5]);
+        $("insight").innerHTML+="<br><br><b>Natural mortality alone</b> · "+signed(g.effects[7]-g.mRamp,3)+" kt at full F40% and "+signed(g.mRamp,3)+" kt through the ramp, averaging all swap orders. Together these give the M contribution.";
+      }
       if(isCod()) rows.splice(0,1,["Benchmark recruitment (million)","R",3],["Forecast recruitment (million)","forecast_R",3]);
       table(["Quantity",2024+k,2026+k,"Change"],rows.map(([l,x,d])=>[l,n(a[x],d),n(b[x],d),signed(b[x]-a[x],d)]));
       currentCSV=rows.map(([quantity,x])=>({quantity,from:2024+k,to:2026+k,old:a[x],updated:b[x],change:b[x]-a[x],B40_recruitment_effect_kt:rec,B40_spr_effect_kt:spr}));
@@ -383,10 +387,13 @@
       $("app").querySelector(".mast h1").textContent=gulfTitle()+" ABC breakdown";
       $("app").querySelector(".mast p").textContent = isEast()?"Models 24.1 and 26.1 · Eastern Bering Sea only":"Model 24.0 · Tier 3b · Stock Synthesis forecasts";
       $("numbers").lastElementChild.innerHTML='<span>Rebuilt change</span><strong class="'+tone(b-a)+'">'+signed(b-a,3)+' kt</strong>';
-      $("context").innerHTML="<h3>Seven inputs · 128 combinations</h3><p>Contributions average all 5,040 swap orders. Natural mortality moves with mature weight. Recruitment switches benchmark and forecast values together.</p><p>Each second-year projection removes its own first-year ABC.</p>";
+      $("context").innerHTML="<h3>Eight inputs · 256 combinations</h3><p>Contributions average all 40,320 swap orders. M changes survival, B40% and F40%. Terminal numbers stay fixed when switching M alone. Recruitment switches benchmark and forecast values together.</p><p>Each second-year projection removes its own first-year ABC.</p>";
       $("note").textContent="Age-based replay of rounded SS3 output · 1 kt = 1,000 t";
-      $("insight").textContent="Reported ABC moved from "+n(old,3)+" to "+n(now,3)+" kt. The seven contributions total "+signed(b-a,3)+" kt. The remaining difference is "+signed(gap*1000,2)+" t.";
-      currentSVG=exportFigure(g.plot,currentTitle,"Order-averaged ABC contributions (kt)",gulfTitle()+" · SS3 · 128 combinations");
+      $("insight").textContent="Reported ABC moved from "+n(old,3)+" to "+n(now,3)+" kt. The eight contributions total "+signed(b-a,3)+" kt. The remaining difference is "+signed(gap*1000,2)+" t.";
+      currentSVG=exportFigure(g.plot,currentTitle,"Order-averaged ABC contributions (kt)",gulfTitle()+" · SS3 · 256 combinations");
+      const m=g.effects[7], start=g.runs[0], end=g.runs.at(-1);
+      $("insight").innerHTML="<b>Natural mortality contributed "+signed(m*1000,0)+" t ("+n(100*m/(now-old),1)+"% of the reported change).</b> "+$("insight").textContent;
+      $("context").innerHTML+='<p>Projection M '+n(start.M_projection,4)+' → '+n(end.M_projection,4)+' per year. Benchmark M '+n(start.M_benchmark,4)+' → '+n(end.M_benchmark,4)+' per year.</p>';
       const extra=[];
       if(isEast()){
         const ai=k===1?-.403:0;
@@ -424,7 +431,7 @@
     $("controls").innerHTML = "<h2>"+label+"</h2>";
     if (eligible || (area==="bsai" && stock==="EBS pollock")) {
       const btn=document.createElement("button");
-      btn.textContent="Seven-factor breakdown";
+      btn.textContent=isCod()?"Eight-factor breakdown":"Seven-factor breakdown";
       btn.onclick=()=>{
         if (eligible) bio=true;
         else {view="drivers";id=period;chart="waterfall";}
@@ -439,7 +446,7 @@
     $("controls").append(toggle);
     $("units").textContent = "Reported ABC (metric tons)";
     $("legend").innerHTML = '<i class="old"></i>2024 cycle <i class="pos"></i>2026 Council';
-    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>EBS and GOA pollock and Pacific cod have seven-factor projections for matched horizons. Select the breakdown for age profiles, input swaps and the Tier 3 ramp.</p>";
+    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>EBS and GOA pollock and Pacific cod have age-based projections for matched horizons. Select the breakdown for age profiles, input swaps and the Tier 3 ramp.</p>";
     const steps = v.slice(i+1,j+1).map((y,k)=>[2025+i+k,2026+i+k,y-v[i+k]]);
     $("insight").innerHTML = "<b>"+caseLabels[period]+" in two-year advice</b><br>"+steps.map(([from,to,d])=>from+" → "+to+" ("+(from===2026?"between cycles":"within cycle")+")  <b>"+signed(d,0)+" t</b>").join(" &nbsp; · &nbsp; ");
     $("note").textContent = "2025–26 specifications from the 2024 cycle · 2027–28 Council recommendations · Alaska-wide sablefish appears in both regions.";
@@ -470,6 +477,10 @@
 
   function render() {
     if (calendar() && chart === "time") chart = "waterfall";
+    const eight=isGoa() && isCod();
+    if(!eight) mask &= 127;
+    $("mix").querySelector('[data-mask="127"],[data-mask="255"]').dataset.mask=eight?"255":"127";
+    document.getElementById("download-grid").textContent="All "+(eight?256:128)+" runs ↓ CSV";
     const active = document.activeElement;
     $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
     $("goanav").hidden=true;

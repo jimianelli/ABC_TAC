@@ -63,7 +63,7 @@ abc_svg <- function(plot, width = 10.35, height = 4.2) {
 abc_directions <- function(x) ifelse(abs(x) < 1e-8, abc_grey, ifelse(x > 0, abc_up, abc_down))
 
 abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
-  x <- case$grid$ABC[c(1, 128)]
+  x <- case$grid$ABC[c(1, nrow(case$grid))]
   change <- case$effects$effect
   start <- c(x[1], x[1] + cumsum(change))
   values <- c(x[1], change, x[2])
@@ -76,7 +76,7 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
   short <- c("Age-3+\nnumbers", "Age\nmix", "Selectivity", "Fishery\nweight", "Spawning\nweight",
              "Mean\nrecruitment", "Assumed\ncatch")
   if (isTRUE(case$goa)) short[5] <- "Mature\nweight"
-  if (isTRUE(case$cod)) short[3:7] <- c("Selection\n+ fleets","Fishery\nweight","Mature wt.\n+ M","Recruitment","Terminal\ncatch")
+  if (isTRUE(case$cod)) short[3:8] <- c("Selection\n+ fleets","Fishery\nweight","Mature\nweight","Recruit-\nment","Terminal\ncatch","Natural\nmortality")
   ends <- if (spec$old == spec$new) c("2024\nextended", "2026\ninputs") else
     c(paste0(spec$old, "\nABC"), paste0(spec$new, "\nABC"))
   labels <- c(ends[1], short, ends[2])
@@ -103,7 +103,7 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
     ticks <- pretty(c(0, span), n = 3)
     if (is.null(continuation)) labels <- c(ends[1], unname(abc_labels), ends[2])
     if (isTRUE(case$goa)) labels[6] <- "Mature weight"
-    if (isTRUE(case$cod)) labels[4:8] <- c("Selection + fleets","Fishery weight","Mature wt. + M","Recruitment","Terminal catch")
+    if (isTRUE(case$cod)) labels <- c(ends[1],"Age-3+ numbers","Age composition","Selection + fleets","Fishery weight","Mature weight","Recruitment","Terminal catch","Natural mortality",ends[2])
     return(ggplot(d) + abc_theme() +
       theme(panel.grid.major.x = element_line(colour = abc_rule, linewidth = .35),
             axis.text.y = element_text(size = 11.5, colour = abc_ink, lineheight = .96)) +

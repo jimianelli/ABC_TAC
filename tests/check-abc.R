@@ -106,24 +106,24 @@ for (obj in x) {
 
 source("R/cod_abc.R")
 cod <- cod_grid("data/abc-decomposition/goa-cod.csv")
-stopifnot(nrow(cod)==128L,all(is.finite(cod)),
-          max(abs(cod[c(1,128),"B40"]-c(65.434,64.3494)))<.001,
-          max(abs(cod[c(1,128),"F40"]-c(.649069,.696129)))<2e-6)
+stopifnot(nrow(cod)==256L,all(is.finite(cod)),
+          max(abs(cod[c(1,256),"B40"]-c(65.434,64.3494)))<.001,
+          max(abs(cod[c(1,256),"F40"]-c(.649069,.696129)))<2e-6)
 for (h in c("first","second")) {
   y <- cod[,h]
   reported <- if(h=="first") c(32.141,41.937) else c(30.193,35.866)
   getcol <- function(key) cod[,paste0(h,key)]
-  stopifnot(max(abs(y[c(1,128)]-reported))<.0011,
+  stopifnot(max(abs(y[c(1,256)]-reported))<.0011,
             max(abs(rowSums(getcol(paste0("catch",0:10)))-y))<1e-9,
             max(abs(y-getcol("full")-getcol("ramp")))<1e-9,
             max(abs(getcol("multiplier")-pmin(1,pmax(0,(getcol("ratio")-.05)/.95))))<1e-9)
-  cat("PASS | GOA cod",h,"ABC (kt)",y[c(1,128)],"| 128 runs, age totals and ramp\n")
+  cat("PASS | GOA cod",h,"ABC (kt)",y[c(1,256)],"| 256 runs, age totals and ramp\n")
 }
 
 east <- cod_grid("data/abc-decomposition/ebs-cod.csv")
-stopifnot(nrow(east)==128L,all(is.finite(east)),
-          max(abs(east[c(1,128),"B40"]-c(224.766,218.562)))<.001,
-          max(abs(east[c(1,128),"F40"]-c(.362956,.354067)))<.000013)
+stopifnot(nrow(east)==256L,all(is.finite(east)),
+          max(abs(east[c(1,256),"B40"]-c(224.766,218.562)))<.001,
+          max(abs(east[c(1,256),"F40"]-c(.362956,.354067)))<.000013)
 for (h in c("first","second")) {
   y <- east[,h]
   reported <- if(h=="first") c(153.617,123.787) else c(141.520,118.299)
@@ -131,9 +131,19 @@ for (h in c("first","second")) {
   bsai <- filter(stocks[[if(h=="first") "bsai1" else "bsai2"]]$rows, stock=="Pacific cod")
   getcol <- function(key) east[,paste0(h,key)]
   stopifnot(all(round(1000*(reported+ai))==c(bsai$old_t,bsai$new_t)),
-            max(abs(y[c(1,128)]-reported))<.002,
+            max(abs(y[c(1,256)]-reported))<.002,
             max(abs(rowSums(getcol(paste0("catch",0:20)))-y))<1e-9,
             max(abs(y-getcol("full")-getcol("ramp")))<1e-9,
             max(abs(getcol("multiplier")-pmin(1,pmax(0,(getcol("ratio")-.05)/.95))))<1e-9)
-  cat("PASS | EBS cod",h,"ABC (kt)",y[c(1,128)],"| 128 runs, BSAI totals, ages and ramp\n")
+  cat("PASS | EBS cod",h,"ABC (kt)",y[c(1,256)],"| 256 runs, BSAI totals, ages and ramp\n")
 }
+
+# Average marginal changes over all subset sizes for the eighth bit.
+sizes <- vapply(0:127,function(m) sum(as.integer(intToBits(m))),integer(1))
+m_effect <- function(y) mean(tapply(y[129:256]-y[1:128],sizes,mean))
+stopifnot(identical(unname(east[1:128,]),unname(east[129:256,])),
+          all(cod[1:128,"B40"]>cod[129:256,"B40"]),
+          all(cod[1:128,"F40"]<cod[129:256,"F40"]),
+          abs(m_effect(cod[,"first"])-8.843832)<1e-6,
+          abs(m_effect(cod[,"second"])-.727917)<1e-6)
+cat("PASS | M effects (kt)",m_effect(cod[,"first"]),m_effect(cod[,"second"]),"| EBS unchanged\n")
