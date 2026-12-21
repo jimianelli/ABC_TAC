@@ -64,3 +64,18 @@ for (s in names(stocks)) {
 }
 cat("PASS | 640 input combinations, 5,040 orders per case, 88 stock pairs\n")
 cat("Calculation uses saved projection inputs. No model compilation or refit.\n")
+
+source("R/goa_abc.R")
+file <- "data/abc-decomposition/goa.csv"
+g <- goa_grid(file)
+views <- goa_views(file)
+for (key in names(views)) {
+  m <- matrix(g[path+1,key], nrow=nrow(orders))
+  d <- m[,2:8]-m[,1:7]
+  independent <- vapply(1:7,function(k) mean(d[orders==k]),numeric(1))
+  v <- views[[key]]
+  pollock <- filter(stocks[[if(key=="first") "goa1" else "goa2"]]$rows,stock=="Pollock")
+  stopifnot(max(abs(independent-v$effects))<1e-8,
+            max(abs(v$reported+c(9.749,5.7)-c(pollock$old_t,pollock$new_t)/1000))<1e-8)
+  print(c(key, reconstructed=diff(v$model),remainder=diff(v$reported)-diff(v$model)))
+}

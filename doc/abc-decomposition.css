@@ -174,3 +174,6 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
 #abc-filter:not([hidden]) ~ :is(#abc-options,#abc-small,#abc-case-title) {display:none}
 #abc-app .view-nav .wrap {flex-wrap:wrap;row-gap:0}
 @media(max-width:940px){#abc-app #abc-filter {grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}}
+#abc-app #abc-controls { flex-wrap: wrap; row-gap: 6px; }
+#abc-app #abc-controls h2 + button { margin-left: 10px; border-radius: 6px; background: #006d68; color: white; }
+#abc-app .plot-toolbar {flex-wrap:wrap}

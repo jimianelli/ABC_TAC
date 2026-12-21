@@ -75,3 +75,19 @@ recorded a maximum gradient of 5.451 × 10⁻⁴, above the 10⁻⁴ criterion.
 A separate corrected reconstruction reached 8.502 × 10⁻⁷ with a
 positive-definite Hessian. The original historical executable remains
 unverified. The replay follows the traced historical input file.
+
+## Gulf of Alaska pollock
+
+The separate GOA replay uses rounded W/C/WYK tables from the December 2024
+SAFE chapter (1.22 and 1.26) and November 2026 Plan Team draft (1.23 and
+1.27), plus the SPR rate tables and status summaries. The original full
+precision SPM handoffs and simulation draws were unavailable.
+
+In goa.csv each year has ten ages, ending at 10+. N and recruitment are in
+millions, weights in kg and catch and ABC in kt. Catch1 is terminal catch.
+Catch2 is assumed first-year catch. The population split occurs before
+terminal catch. Maturity travels with spawning weight. Mean recruitment
+is fixed. The Tier 3 calculation solves for the rate consistent with
+spawning biomass at 0.21 of the year. The replay uses no model fit.
+Tests check reference points, all 5,040 orders and reported totals.
+Southeast Outside contributes separately under Tier 5.

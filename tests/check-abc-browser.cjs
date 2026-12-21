@@ -39,6 +39,15 @@ async function check() {
     await shot("start");
     await view("species");
     assert((await p.innerText(".net strong")).includes("−29,520"));
+    await p.click("#abc-controls button");
+    await picture(12,"W/C/WYK");
+    assert((await p.innerText("#abc-insight")).includes("−29.520"));
+    await p.selectOption("#abc-period","second");
+    await picture(12,"W/C/WYK");
+    assert((await p.innerText("#abc-insight")).includes("−30.903"));
+    assert.equal((await download("abc-csv")).split("\n").length,8);
+    await p.click("#goa-back");
+    await p.selectOption("#abc-period","first");
     for (const area of ["goa","bsai"]) {
       await p.selectOption("#abc-area",area);
       const stocks = await p.locator("#abc-stock option").allTextContents();

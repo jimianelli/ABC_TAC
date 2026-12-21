@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -254,6 +254,29 @@
   let area = q.get("area") === "bsai" ? "bsai" : "goa";
   let stock = q.get("stock") || "Pollock";
   let period = allowed(["first","second","adjacent"],"period");
+  function goaBreakdown() {
+    const g = goa[period], [a,b] = g.model, [old,now] = g.reported;
+    const gap = now-old-(b-a);
+    const k = period === "first" ? 1 : 2;
+    $("controls").innerHTML = '<button type="button" id="goa-back">← GOA total</button>';
+    document.getElementById("goa-back").onclick = () => {bio=false;render();};
+    $("numbers").innerHTML = `<div><span>Rebuilt · ${2024+k}</span><strong>${n(a,2)} kt</strong></div><span>→</span><div><span>Rebuilt · ${2026+k}</span><strong>${n(b,2)} kt</strong></div><div class="net"><span>W/C/WYK change</span><strong class="down">${signed(b-a,2)} kt</strong></div>`;
+    $("app").querySelector(".mast h1").textContent = "GOA pollock ABC breakdown";
+    $("app").querySelector(".mast p").textContent = "Western, Central and West Yakutat · Tier 3 reconstruction from rounded SAFE tables";
+    $("units").textContent = "Maximum ABC contribution (kt)";
+    $("legend").innerHTML = '<i class="pos"></i>Increase <i class="neg"></i>Decrease';
+    $("context").innerHTML = "<h3>Seven inputs · 128 combinations</h3><p>Each contribution averages all 5,040 orders. Spawning weight and maturity change together. Catch assumptions include the assessment year.</p><p>Choose either matched horizon. Adjacent years show reported totals only.</p>";
+    $("note").textContent = "Approximate deterministic replay · 1 kt = 1,000 metric tons · See Methods & data for GOA sources.";
+    $("insight").innerHTML = `<b>Reported W/C/WYK ABC fell from ${n(old,3)} to ${n(now,3)} kt.</b> The seven inputs explain ${signed(b-a,3)} kt of the change. The remaining ${signed(gap,3)} kt is the replay difference. Southeast Outside adds −4.049 kt separately, giving ${signed(now-old-4.049,3)} kt Gulf-wide.`;
+    currentTitle = "GOA pollock W/C/WYK · "+caseLabels[period]+" · "+signed(b-a,2)+" kt";
+    currentSVG = exportFigure(g.plot,currentTitle,"Reconstructed maximum ABC contributions (kt) · 128 combinations","Rounded SAFE inputs, fixed recruitment. Spawning weights include maturity. Southeast Outside excluded.");
+    $("img").src = imgURI(narrow.matches ? g.compact : g.plot); $("img").alt=currentTitle;
+    currentFile="goa-pollock-"+period+"-decomposition";
+    currentCSV=g.labels.map((input,i)=>({input,contribution_kt:g.effects[i],from:2024+k,to:2026+k,model_old_kt:a,model_new_kt:b,reported_old_kt:old,reported_new_kt:now,replay_gap_kt:gap,seo_change_kt:-4.049}));
+    table(["Projection input","Change (kt)"],[...currentCSV.map(r=>[r.input,signed(r.contribution_kt,3)]),["Reconstructed change",signed(b-a,3)],["Replay difference",signed(gap,3)],["Reported W/C/WYK",signed(now-old,3)],["Southeast Outside","−4.049"],["GOA total",signed(now-old-4.049,3)]]);
+  }
+
+  let bio = q.get("bio")==="1";
   function speciesView() {
     const list = species[area];
     const item = list.find(x => x.stock === stock) || list.find(x => x.stock === (area === "goa" ? "Pollock" : "EBS pollock"));
@@ -268,13 +291,22 @@
     $("app").querySelector(".mast h1").textContent = "How stock ABC changed";
     $("app").querySelector(".eyebrow").textContent = "Alaska groundfish / 2024 & 2026 cycles";
     $("app").querySelector(".mast p").textContent = "Compare reported ABCs for any stock in either region.";
+    const eligible = area==="goa" && stock==="Pollock" && period!=="adjacent";
+    if (!eligible) bio=false;
+    if (bio) return goaBreakdown();
     $("numbers").innerHTML = `<div><span>2024 cycle · ${2025+i}</span><strong>${n(a,0)} <small>t</small></strong></div><span class="arrow">→</span>
       <div><span>Council · ${2025+j}</span><strong>${n(b,0)} <small>t</small></strong></div>
       <div class="net"><span>Net change</span><strong class="${tone(diff)}">${signed(diff,0)} <small>t</small> <em>${a?signed(100*diff/a)+"%":"—"}</em></strong></div>`;
     $("controls").innerHTML = "<h2>"+label+"</h2>";
+    if (eligible) {
+      const btn=document.createElement("button");
+      btn.textContent="Seven-factor breakdown";
+      btn.onclick=()=>{bio=true;render();};
+      $("controls").append(btn);
+    }
     $("units").textContent = "Reported ABC (metric tons)";
     $("legend").innerHTML = '<i class="old"></i>2024 cycle <i class="pos"></i>2026 Council';
-    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>The seven biological input comparisons and age profiles are available for EBS pollock only.</p>";
+    $("context").innerHTML = "<h3>What changed?</h3><p>The steps separate changes within each two-year forecast from the transition between cycles. They include the passage of time.</p><p>GOA pollock has a seven-factor reconstruction for matched horizons. Age profiles and input swaps cover EBS pollock.</p>";
     const steps = v.slice(i+1,j+1).map((y,k)=>[2025+i+k,2026+i+k,y-v[i+k]]);
     $("insight").innerHTML = "<b>"+caseLabels[period]+" in two-year advice</b><br>"+steps.map(([from,to,d])=>from+" → "+to+" ("+(from===2026?"between cycles":"within cycle")+")  <b>"+signed(d,0)+" t</b>").join(" &nbsp; · &nbsp; ");
     $("note").textContent = "2025–26 specifications from the 2024 cycle · 2027–28 Council recommendations · Alaska-wide sablefish appears in both regions.";
@@ -300,7 +332,7 @@
     if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.dataset.chart) $("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.id === "abc-age") $("age").focus({preventScroll:true});
-    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period});
+    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, bio:Number(bio)});
     try { history.replaceState(null, "", "#" + params); } catch { /* Some local viewers restrict file history. */ }
   }
   function save(text, name, type) {

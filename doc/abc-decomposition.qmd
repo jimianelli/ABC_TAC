@@ -22,8 +22,10 @@ execute:
 options(warn = 2)
 source("../R/abc_projection.R")
 source("../R/abc_plots.R")
+source("../R/goa_abc.R")
 runs <- abc_projections("../data/abc-decomposition")
 bundle <- list(cases = imap(runs, abc_case_data, all_cases = runs), regions = abc_regions("../data/abc-stocks.csv"))
+bundle$goa <- goa_views("../data/abc-decomposition/goa.csv")
 bundle$species <- abc_stock_views(bundle$regions)
 summary_data <- abc_cases |>
   transmute(comparison = c("First year", "Second year", "Adjacent years", "Extended to 2027", "Extended to 2028"),
@@ -122,7 +124,10 @@ summary_gt <- summary_data |>
   <dialog id="abc-info" aria-labelledby="abc-info-heading">
     <div class="dialog-title"><h2 id="abc-info-heading">Methods &amp; data</h2><form method="dialog"><button aria-label="Close methods">✕</button></form></div>
     <div class="methods">
-      <h3>Which years are being compared?</h3>
+      <h3>GOA pollock reconstruction</h3>
+      <p>The December 2024 SAFE chapter (Tables 1.22 and 1.26) and November 2026 Plan Team draft (Tables 1.23 and 1.27) supply terminal numbers at age, mortality, selectivity, weights and maturity. The SPR tables give mean recruitment of 6,279 and 6,155 million. The status summaries supply catch assumptions and reported endpoints.</p>
+      <p>The W/C/WYK calculation begins in 2024 or 2026, with ages 1–10+, spawning at 0.21 of the year and Tier 3 fishing rates adjusted for spawning biomass. The assumed catch factor switches the terminal catch (131 versus 129.749 kt) and, for the second forecast, the first projected catch (181.022 versus 155.551 kt). Spawning weight and maturity jointly determine mature weight. All 128 combinations use constant mean recruitment. The exact projection files and simulation draws were unavailable. The difference between this calculation and reported advice stays separate. Southeast Outside uses Tier 5 and falls from 9.749 to 5.700 kt.</p>
+      <h3>EBS pollock · Which years are being compared?</h3>
       <p>The 2024 assessment projected 2025 and 2026. The 2026 assessment projected 2027 and 2028. Matching the first or second forecast year combines the passage of time with revisions to the inputs. The adjacent comparison pairs the old second year with the new first year. All values below are maximum ABC in thousands of metric tons (kt).</p>
       <div class="scroll-table">
 ```
