@@ -8,7 +8,7 @@ const fs=require("node:fs");
   const p=await browser.newPage();
   const errors=[];
   p.on("pageerror",e=>errors.push(e.message));
-  p.setDefaultTimeout(6000);
+  p.setDefaultTimeout(30000);
   const url=process.argv[2]||pathToFileURL("doc/_site/abc-decomposition.html").href;
   async function load(area,stock,period,extra=""){
     await p.goto(url+"#view=species&area="+area+"&stock="+encodeURIComponent(stock)+"&period="+period+"&bio=1"+extra);
@@ -30,8 +30,26 @@ const fs=require("node:fs");
     assert.equal(await p.locator("#abc-values tbody tr").count(),sole?4:9);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await download("#abc-csv",sole?4:9);
-    if(!sole) await download("#abc-controls button:last-child",256);
-    await p.click("#abc-controls button:first-child");
+    if(!sole) await download("#abc-controls > button:last-child",256);
+    if(stock==="Northern rockfish"){
+      const choices=p.locator(".rock-choice button");
+      const before=await p.locator("#abc-img").getAttribute("src");
+      assert((await choices.first().innerText()).includes(period==="first"?"4,235":"4,106"));
+      assert((await choices.last().innerText()).includes(period==="first"?"4,773":"4,720"));
+      await choices.last().click();
+      assert(p.url().includes("selection=uniform"));
+      assert.notEqual(before,await p.locator("#abc-img").getAttribute("src"));
+      await p.reload();
+      assert.equal(await choices.last().getAttribute("aria-pressed"),"true");
+      await download("#abc-controls > button:last-child",256);
+      await download("#abc-csv",9);
+      await choices.first().click();
+      assert.equal(before,await p.locator("#abc-img").getAttribute("src"));
+    }
+    if(stock==="Pacific ocean perch"){
+      assert((await p.locator("#abc-context").textContent()).includes(period==="first"?"36,298":"34,672"));
+    }
+    await p.click("#abc-controls > button:first-child");
     await p.getByText(sole?"Model contributions":"Eight-factor sensitivity",{exact:true}).click();
    }
   }

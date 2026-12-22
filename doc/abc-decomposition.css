@@ -201,3 +201,9 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
 }
 #abc-app:has(#abc-goanav:not([hidden]) [data-panel="bins"][aria-pressed="true"]) .context p+p,
 #abc-app .context:has(details) p+p { display:block; }
+
+#abc-app #abc-controls:has(.rock-choice) { flex-wrap: wrap; width: 100%; }
+#abc-app .rock-choice { order: 3; flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#abc-app .rock-choice button { white-space: normal; padding: 10px; line-height: 1.4; }
+#abc-app .rock-choice strong { display: block; font-size: 1.3em; }
+#abc-app .plot-toolbar:has(.rock-choice) { flex-wrap: wrap; }

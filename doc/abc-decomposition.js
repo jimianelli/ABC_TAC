@@ -510,24 +510,46 @@
   }
 
   let bio = q.get("bio")==="1";
+  let selection=allowed(["age","uniform"],"selection");
   function factorPanel(key,a,b){
-    const d=factors[key][period], sole=key==="yfs", [x,y]=d.model;
+    const northern=key==="nork", uniform=northern && selection==="uniform";
+    const method=uniform?"Uniform diagnostic":northern?"Age-specific selection":"Aligned age projection";
+    const fileKey=northern?key+"-"+selection:key;
+    const d=factors[uniform?"norkUniform":key][period], sole=key==="yfs", [x,y]=d.model;
     if(Math.abs(d.values.reduce((s,v)=>s+v,0)-(b-a))>.01) throw Error("ABC endpoints changed");
     $("app").querySelector(".mast h1").textContent=stock+" · ABC contributions";
-    $("app").querySelector(".mast p").textContent=area.toUpperCase()+" · "+caseLabels[period]+" · "+(sole?"Published model sequence":"Exploratory age-based projection");
+    $("app").querySelector(".mast p").textContent=area.toUpperCase()+" · "+caseLabels[period]+" · "+(sole?"Published model sequence":method);
     $("controls").innerHTML='<button type="button">← Reported totals</button>';
     $("controls").firstChild.onclick=()=>{bio=false;render();};
     if(!sole){
+      if(northern){
+        const choice=document.createElement("div");
+        choice.className="rock-choice";
+        choice.setAttribute("role","group");
+        choice.setAttribute("aria-label","2026 projection selectivity");
+        for(const [value,title,data] of [["age","Age-specific",factors.nork],["uniform","Uniform diagnostic",factors.norkUniform]]){
+          const option=document.createElement("button");
+          const abc=data[period].model[1];
+          option.type="button";
+          option.setAttribute("aria-pressed",String(value===selection));
+          option.innerHTML=`${title}<strong>${n(abc,0)} t</strong>${signed(abc-b,0)} t vs reported`;
+          option.onclick=()=>{selection=value;render();$("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});};
+          choice.append(option);
+        }
+        $("controls").append(choice);
+      }
       const grid=document.createElement("button");
       grid.textContent="256 input combinations ↓ CSV";
-      grid.onclick=()=>csv(d.runs,key+"-projections");
+      grid.onclick=()=>csv(d.runs.map(r=>({stock,method,...r})),fileKey+"-projections");
       $("controls").append(grid);
     }
     $("units").textContent="Contribution to reported ABC change (t)";
     $("legend").innerHTML='<i class="pos"></i>Increase <i class="neg"></i>Decrease';
     $("context").innerHTML=sole?
       "<h3>Tier 1 → Tier 3a</h3><p>First apply the alternative Tier 3 ABC in the 2024 model output. Next move to the 2026 Model 25.0, including new data and forecast years. Model 25.0a revises survey age weights. Model 25.0b adds bottom temperature to survey catchability (q).</p><p>This sequence is order dependent. Age-specific swaps require the final 2026 inputs.</p>":
-      "<h3>Eight factors · 256 combinations</h3><p>Each contribution averages all update orders. Age composition changes the proportions at fixed abundance. Mature weight combines maturity and spawning weight.</p><p><b>Reconstruction differs from advice.</b> The published age schedules give "+n(x,0)+" → "+n(y,0)+" t. The gap includes differences between the available inputs and the assessment projections.</p>";
+      `<h3>Aligned to January 2026</h3><p>The 2026 chapter’s age counts match 2024 biomass at ages 6+. We advanced the cohorts through two years of catches before projecting ABC.</p>
+      <p><b>${method}</b><br>${n(x,1)} → ${n(y,1)} t<br>${signed(y-b,1)} t vs reported in ${period==="first"?2027:2028}.</p>
+      ${northern?"<p>Both projections use the published rate of 0.0622. The diagnostic applies it equally across ages from 2026 onward. The authors’ final inputs remain unconfirmed.</p>":""}`;
     if(!sole){
       const [oldB,newB]=key==="pop"?(period==="first"?[637024,634354]:[617148,615309]):
         (period==="first"?[96967,81448]:[95374,80547]);
@@ -543,12 +565,13 @@
       "Eight modeled effects sum to "+signed(y-x,1)+" t. The unexplained difference of "+signed(gap,1)+" t brings the total to "+signed(b-a,0)+" t."+(gap*(b-a)>0 && (b-a)*(y-x)<0?" The reconstruction reverses the direction of the reported change.":"");
     $("note").textContent=sole?"Ordered contrasts from published ABCs · See Methods & data for model definitions.":"Deterministic sensitivity · The unexplained gap has no biological attribution.";
     currentTitle=stock+" · "+caseLabels[period]+" · ABC change (t)";
-    currentFile=key+"-"+period+"-contributions";
+    if(northern) $("note").textContent="Select a treatment to compare contributions. Uniform selection is a sensitivity test. The reported ABC stays fixed.";
+    currentFile=fileKey+"-"+period+"-contributions";
     currentSVG=exportFigure(d.full,currentTitle,$("app").querySelector(".mast p").textContent,$("note").textContent);
     $("img").src=imgURI(narrow.matches?d.small:d.full);
     $("img").alt=currentTitle+" · "+$("insight").textContent;
     let running=a;
-    currentCSV=d.labels.map((factor,i)=>({stock,period,factor,change_t:d.values[i],from_t:a,to_t:b,
+    currentCSV=d.labels.map((factor,i)=>({stock,period,...(sole?{}:{method}),factor,change_t:d.values[i],from_t:a,to_t:b,
       cumulative_t:running+=d.values[i],model_from_t:x,model_to_t:y}));
     table(["Factor","Change (t)",sole?"ABC after step (t)":"Running total (t)"],
       currentCSV.map(r=>[r.factor,signed(r.change_t,2),n(r.cumulative_t,2)]));
@@ -657,7 +680,7 @@
     if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.dataset.chart) $("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.id === "abc-age") $("age").focus({preventScroll:true});
-    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure,fit,base,metric,step});
+    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure,fit,base,metric,step,selection});
     try { history.replaceState(null, "", "#" + params); } catch { /* Some local viewers restrict file history. */ }
   }
   function save(text, name, type) {
