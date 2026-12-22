@@ -100,6 +100,19 @@ async function check() {
           }
         }
         await p.click('[data-panel="swap"]');
+        if(!east){
+          await p.click('[data-panel="refit"]');
+          for(const fit of ["base","both"]){
+            await p.selectOption("#refit-choice",fit);
+            await picture(26,"GOA Pacific cod");
+            const expected=h==="first"?(fit==="base"?"9,560":"10,081"):(fit==="base"?"5,156":"5,517");
+            assert((await p.innerText("#abc-insight")).includes(expected));
+            const rows=await download("abc-csv");
+            assert(rows.includes("Projection only") && !rows.includes("undefined"));
+            assert((await download("abc-svg")).includes("Full reduction"));
+          }
+          await p.click('[data-panel="swap"]');
+        } else assert(!(await p.isVisible('[data-panel="refit"]')));
         assert.equal(await p.locator("#abc-switches input").count(),8);
         await p.locator("#abc-switches input").nth(7).evaluate(el=>el.click());
         assert((await p.url()).includes("mask=128"));

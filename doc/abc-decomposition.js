@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa, cod, east } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa, cod, east, refits } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -287,7 +287,7 @@
   let breakdown = q.get("breakdown") !== "0";
   let period = allowed(["first","second","adjacent"],"period");
   const goaAge = {...ageTypes, maturity:["Maturity","Proportion mature","maturity","fraction",3]};
-  let panel = allowed(["waterfall","impact","ramp","ages","swap"],"panel");
+  let panel = allowed(["waterfall","impact","ramp","ages","swap","refit"],"panel");
   const codAge={...ageTypes,sel:["Selectivity","Fleet-weighted selectivity","sel","relative",4],spawn:["Mature weight","Mature female weight per population fish (kg)","spawn","kg",5],M:["Natural mortality","Natural mortality per year","M","per year",4]};
   let measure = allowed(Object.keys({...goaAge,...codAge}),"measure");
   const isCod = () => stock==="Pacific cod";
@@ -300,12 +300,44 @@
   $("goanav").onclick = e => {
     if (e.target.dataset.panel) { panel=e.target.dataset.panel; render(); }
   };
+  let fit=allowed(["base","both"],"fit");
+  function refitPanel(){
+    const d=refits[period], original=d.rows[0], fixed=d.rows[fit==="base"?1:2];
+    const year=fixed.year, loss=-fixed.change_t, swap=d.swap, extra=loss-swap;
+    const mode=fit==="base"?"Baseline M fixed":"Both rates fixed";
+    $("app").querySelector(".mast h1").textContent="GOA Pacific cod · Refitting M";
+    $("app").querySelector(".mast p").textContent="2026 assessment · Lower baseline M from 0.530895 to 0.493858 per year";
+    $("numbers").innerHTML = `<div><span>Original · ${year}</span><strong>${n(original.ABC_t,0)} <small>t</small></strong></div><span class="arrow">→</span><div><span>Projection only</span><strong>${n(original.ABC_t-swap,0)} <small>t</small></strong></div><div class="net"><span>Full refit</span><strong>${n(fixed.ABC_t,0)} <small>t</small></strong></div>`;
+    $("controls").insertAdjacentHTML("beforeend",'<select id="refit-choice" aria-label="Mortality constraint"><option value="base">Fix baseline M</option><option value="both">Fix both M rates</option></select>');
+    document.getElementById("refit-choice").value=fit;
+    $("units").textContent=year+" ABC reduction (metric tons)";
+    $("legend").textContent="Band width shows each share of the reduction";
+    $("context").innerHTML="<h3>Same 2026 data</h3><p>The projection swap changes forecast and benchmark M with all other inputs held at 2026 values. The full refit estimates the remaining parameters again.</p><p>The 2014–16 rate "+(fit==="base"?"is re-estimated at 0.828586.":"is also fixed at its 2024 value of 0.819832.")+"</p><p>Additional refit is the difference between these scenarios. The eight-factor waterfall averages across different starting inputs.</p>";
+    $("insight").innerHTML="<b>Fixing M lowers "+year+" ABC by "+n(loss,0)+" t ("+n(-fixed.pct_change,1)+"%).</b> The projection swap accounts for "+n(100*swap/loss,1)+"% of that reduction. Refitting adds "+n(extra,0)+" t. Female spawning biomass changes from "+n(original.SSB_t,0)+" to "+n(fixed.SSB_t,0)+" t.";
+    $("note").textContent="Projection-only ABC uses the swap difference applied to the original SS3 forecast. Each refit uses its own 2027 ABC for the 2028 projection.";
+    currentTitle="GOA Pacific cod · "+year+" · "+mode;
+    currentFile="goa-cod-refit-"+year+"-"+fit;
+    currentSVG=exportFigure(d[fit],currentTitle,"ABC reduction (t) relative to the 2026 assessment","The two branches sum to the full reduction. Source: SS3 Model 24.0 and the projection replay.");
+    $("img").src=imgURI(d[fit]); $("img").alt=currentTitle+" · "+$("insight").textContent;
+    const rows=[["Original",original.ABC_t],["Projection only",original.ABC_t-swap],["Base fixed",d.rows[1].ABC_t],["Both fixed",d.rows[2].ABC_t]];
+    currentCSV=rows.map(([scenario,ABC_t],i)=>({year,scenario,ABC_t,change_t:ABC_t-original.ABC_t,additional_refit_t:i>1?ABC_t-original.ABC_t+swap:"",...(i===1?{SSB_t:"",B40_t:"",SSB_B40:"",F40:"",F_ABC:"",M:"",M_2014_16:"",pct_change:-100*swap/original.ABC_t}:d.rows[i===0?0:i-1])}));
+    table(["Scenario","ABC (t)","Change (t)","Change (%)"],rows.map(([label,v])=>[label,n(v,1),signed(v-original.ABC_t,1),signed(100*(v/original.ABC_t-1),1)]));
+    const comparison=$("values").firstElementChild;
+    table(["Year","Age","Original (M fish)","Refit (M fish)","Change (%)"],d.ages.map(r=>[r.year,r.age===10?"10+":r.age,n(r.original,3),n(r[fit],3),signed(100*(r[fit]/r.original-1),1)]));
+    const heading=document.createElement("h3");
+    heading.textContent="Numbers at age · "+mode+" · millions of fish";
+    $("values").prepend(comparison,heading);
+  }
   function goaPanel(g,k) {
+    const canRefit=isCod() && !isEast();
+    $("goanav").querySelector('[data-panel="refit"]').hidden=!canRefit;
+    if(!canRefit && panel==="refit") panel="waterfall";
     const a=g.runs[0], b=g.runs.at(-1), swap=panel==="swap";
     $("goanav").hidden=false;
     $("goanav").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",el.dataset.panel===panel));
     $("app").querySelector(".eyebrow").textContent=gulfTitle()+" / 2024 & 2026 assessments";
     $("mix").hidden=!swap; $("chart").hidden=swap;
+    if(panel==="refit") return refitPanel();
     if(swap){
       const r=g.runs[mask], delta=r.ABC-a.ABC;
       $("numbers").children[2].innerHTML=`<span>Selected inputs</span><strong>${n(r.ABC,2)} kt</strong>`;
@@ -491,7 +523,7 @@
     if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.dataset.chart) $("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.id === "abc-age") $("age").focus({preventScroll:true});
-    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure});
+    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure,fit});
     try { history.replaceState(null, "", "#" + params); } catch { /* Some local viewers restrict file history. */ }
   }
   function save(text, name, type) {
@@ -520,7 +552,7 @@
   });
   $("small").onchange = e => choose(e.target.value);
   $("controls").onclick = e => { if (e.target.dataset.chart) { chart = e.target.dataset.chart; render(); } };
-  $("controls").onchange = e => { if(e.target.id==="goa-age") measure=e.target.value; else age = e.target.value; render(); };
+  $("controls").onchange = e => { if(e.target.id==="refit-choice") fit=e.target.value; else if(e.target.id==="goa-age") measure=e.target.value; else age = e.target.value; render(); };
   $("switches").onchange = e => { mask ^= (1 << +e.target.dataset.index); render(); };
   $("mix").onclick = e => { if (e.target.dataset.mask !== undefined) { mask = +e.target.dataset.mask; render(); } };
   $("svg").onclick = () => save(currentSVG, currentFile + ".svg", "image/svg+xml;charset=utf-8");
