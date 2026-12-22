@@ -20,6 +20,7 @@ async function check() {
     await p.goto(pathToFileURL(html).href);
     const shot = async name => { if (snap) await p.screenshot({path:snap+"/abc-"+name+".png", fullPage:true}); };
     const download = async id => {
+      await p.waitForTimeout(250); // Space repeated downloads for Chromium.
       const [item] = await Promise.all([p.waitForEvent("download"), p.click("#"+id)]);
       assert.equal(await item.failure(), null);
       return readFileSync(await item.path(),"utf8").trim();
@@ -120,6 +121,28 @@ async function check() {
         assert((await p.innerText("#abc-other")).includes(east?"218.6":"64.3"));
         assert.equal((await download("download-grid")).split("\n").length,257);
         await p.click('[data-mask="0"]');
+      }
+      if(!east){
+        await p.selectOption("#abc-period","feb");
+        for(const width of [390,1280]){
+          await p.setViewportSize({width,height:930});
+          for(const key of ["waterfall","impact","ramp","ages","refit"]){
+            await p.click('[data-panel="'+key+'"]');
+            await picture(key==="refit"?26:key==="ramp"?14:11,"GOA Pacific cod");
+            if(key==="refit"){
+              for(const fit of ["base","both"]){
+                await p.selectOption("#refit-choice",fit);
+                assert((await p.innerText("#abc-insight")).includes(fit==="base"?"9,190":"8,728"));
+                assert((await download("abc-csv")).includes("February 2026"));
+              }
+            } else assert((await download("abc-csv")).includes("Feb 2026"));
+          }
+          await p.click('[data-panel="swap"]');
+          await p.click('[data-mask="255"]');
+          assert((await p.innerText("#abc-switches")).includes("Nov"));
+          assert((await download("download-grid")).includes("Feb 2026"));
+          await p.click('[data-mask="0"]');
+        }
       }
       await p.click('[data-panel="waterfall"]');
       await p.click("#goa-back");

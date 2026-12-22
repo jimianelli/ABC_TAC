@@ -31,7 +31,7 @@
   const stockTitle = r => r.startsWith("bsai") ? "Bering Sea & Aleutian Islands" : "Gulf of Alaska";
   const bitOn = (m, i) => Boolean(m & (1 << i));
   const caseLabels = {
-    first: "2025 → 2027", second: "2026 → 2028", adjacent: "2026 → 2027",
+    feb: "2027 · Feb → Nov", first: "2025 → 2027", second: "2026 → 2028", adjacent: "2026 → 2027",
     y2027: "2027 only", y2028: "2028 only",
     bsai1: "2025 → 2027", bsai2: "2026 → 2028", goa1: "2025 → 2027", goa2: "2026 → 2028"
   };
@@ -261,20 +261,20 @@
     const gulf=isGoa();
     const effects=gulf?gulfCase().labels.map(name=>({name})):cases[id].effects;
     const grid=gulf?gulfCase().runs:cases[id].grid, here=grid[mask];
-    if($("switches").dataset.gulf!==String(gulf && gulfTitle())) {
+    if($("switches").dataset.gulf!==String(gulf && gulfTitle())+febMode()) {
       $("switches").replaceChildren();
-      $("switches").dataset.gulf=String(gulf && gulfTitle());
+      $("switches").dataset.gulf=String(gulf && gulfTitle())+febMode();
     }
     if (!$("switches").children.length) {
       $("switches").innerHTML = effects.map((e, i) =>
-        `<label><input type="checkbox" role="switch" aria-label="Use 2026 ${e.name}" data-index="${i}">
+        `<label><input type="checkbox" role="switch" aria-label="Use ${febMode()?"November":"2026"} ${e.name}" data-index="${i}">
          <span><b>${e.name}</b><small>${gulf && isCod()?codHelp[i]:gulf && i===4?"Spawning weight and proportion mature":explain[i]}</small></span><span class="year"></span><strong></strong></label>`
       ).join("");
     }
     Array.from($("switches").children).forEach((label, i) => {
       const on = bitOn(mask, i), flip = grid[mask ^ (1 << i)].ABC - here.ABC;
       label.querySelector("input").checked = on;
-      label.querySelector(".year").textContent = on ? "2026" : "2024";
+      label.querySelector(".year").textContent = febMode()?(on?"Nov":"Feb"):(on?"2026":"2024");
       const value = label.querySelector("strong");
       value.textContent = signed(flip) + " kt"; value.className = tone(flip);
     });
@@ -285,7 +285,7 @@
   let area = q.get("area") === "bsai" ? "bsai" : "goa";
   let stock = q.get("stock") || "Pollock";
   let breakdown = q.get("breakdown") !== "0";
-  let period = allowed(["first","second","adjacent"],"period");
+  let period = allowed(["first","second","adjacent","feb"],"period");
   const goaAge = {...ageTypes, maturity:["Maturity","Proportion mature","maturity","fraction",3]};
   let panel = allowed(["waterfall","impact","ramp","ages","swap","refit"],"panel");
   const codAge={...ageTypes,sel:["Selectivity","Fleet-weighted selectivity","sel","relative",4],spawn:["Mature weight","Mature female weight per population fish (kg)","spawn","kg",5],M:["Natural mortality","Natural mortality per year","M","per year",4]};
@@ -294,6 +294,9 @@
   const isEast = () => isCod() && area==="bsai";
   const gulfCase = () => (isEast()?east:isCod()?cod:goa)[period];
   const gulfTitle = () => isEast()?"EBS Pacific cod":isCod()?"GOA Pacific cod":"GOA pollock W/C/WYK";
+  const febMode=()=>view==="species" && area==="goa" && isCod() && period==="feb";
+  const leftLabel=k=>febMode()?"Feb 2026":2024+k;
+  const rightLabel=k=>febMode()?"Nov 2026":2026+k;
   const gulfFile = () => isEast()?"ebs-pacific-cod-":isCod()?"goa-pacific-cod-":"goa-pollock-";
   const codHelp=["Terminal abundance at ages 3+","Terminal age distribution","Selectivity and relative fishing effort","Effective kg per fish","Mature female weight","Benchmark and forecast recruitment","Total catch in the assessment year","Forecast and benchmark M"];
   const isGoa = () => view==="species" && bio && (isCod() || (area==="goa" && stock==="Pollock")) && period!=="adjacent";
@@ -306,22 +309,27 @@
     const year=fixed.year, loss=-fixed.change_t, swap=d.swap, extra=loss-swap;
     const mode=fit==="base"?"Baseline M fixed":"Both rates fixed";
     $("app").querySelector(".mast h1").textContent="GOA Pacific cod · Refitting M";
-    $("app").querySelector(".mast p").textContent="2026 assessment · Lower baseline M from 0.530895 to 0.493858 per year";
+    $("app").querySelector(".mast p").textContent="November 2026 · Lower baseline M from 0.530895 to "+n(fixed.M,6)+" per year";
     $("numbers").innerHTML = `<div><span>Original · ${year}</span><strong>${n(original.ABC_t,0)} <small>t</small></strong></div><span class="arrow">→</span><div><span>Projection only</span><strong>${n(original.ABC_t-swap,0)} <small>t</small></strong></div><div class="net"><span>Full refit</span><strong>${n(fixed.ABC_t,0)} <small>t</small></strong></div>`;
     $("controls").insertAdjacentHTML("beforeend",'<select id="refit-choice" aria-label="Mortality constraint"><option value="base">Fix baseline M</option><option value="both">Fix both M rates</option></select>');
     document.getElementById("refit-choice").value=fit;
     $("units").textContent=year+" ABC reduction (metric tons)";
     $("legend").textContent="Band width shows each share of the reduction";
-    $("context").innerHTML="<h3>Same 2026 data</h3><p>The projection swap changes forecast and benchmark M with all other inputs held at 2026 values. The full refit estimates the remaining parameters again.</p><p>The 2014–16 rate "+(fit==="base"?"is re-estimated at 0.828586.":"is also fixed at its 2024 value of 0.819832.")+"</p><p>Additional refit is the difference between these scenarios. The eight-factor waterfall averages across different starting inputs.</p>";
+    $("context").innerHTML="<h3>Same 2026 data</h3><p>The projection swap changes forecast and benchmark M with all other inputs held at 2026 values. The full refit estimates the remaining parameters again.</p><p>The 2014–16 rate "+(fit==="base"?"is re-estimated at "+n(fixed.M_2014_16,6)+".":"is also fixed at "+n(fixed.M_2014_16,6)+".")+"</p><p>Additional refit is the difference between these scenarios. The eight-factor waterfall averages across different starting inputs.</p>";
     $("insight").innerHTML="<b>Fixing M lowers "+year+" ABC by "+n(loss,0)+" t ("+n(-fixed.pct_change,1)+"%).</b> The projection swap accounts for "+n(100*swap/loss,1)+"% of that reduction. Refitting adds "+n(extra,0)+" t. Female spawning biomass changes from "+n(original.SSB_t,0)+" to "+n(fixed.SSB_t,0)+" t.";
     $("note").textContent="Projection-only ABC uses the swap difference applied to the original SS3 forecast. Each refit uses its own 2027 ABC for the 2028 projection.";
-    currentTitle="GOA Pacific cod · "+year+" · "+mode;
-    currentFile="goa-cod-refit-"+year+"-"+fit;
+    if(febMode()){
+      $("insight").innerHTML+="<br>The refit is "+signed(fixed.ABC_t-32209,0)+" t relative to February’s 32,209 t forecast for 2027.";
+      $("note").textContent="The projection-only change applies February M to the November projection. The full refit uses the November data.";
+    }
+    currentTitle="GOA Pacific cod · "+year+" · "+(febMode()?"Feb M · ":"")+mode;
+    currentFile="goa-cod-refit-"+(febMode()?"feb-":"")+year+"-"+fit;
     currentSVG=exportFigure(d[fit],currentTitle,"ABC reduction (t) relative to the 2026 assessment","The two branches sum to the full reduction. Source: SS3 Model 24.0 and the projection replay.");
     $("img").src=imgURI(d[fit]); $("img").alt=currentTitle+" · "+$("insight").textContent;
     const rows=[["Original",original.ABC_t],["Projection only",original.ABC_t-swap],["Base fixed",d.rows[1].ABC_t],["Both fixed",d.rows[2].ABC_t]];
     currentCSV=rows.map(([scenario,ABC_t],i)=>({year,scenario,ABC_t,change_t:ABC_t-original.ABC_t,additional_refit_t:i>1?ABC_t-original.ABC_t+swap:"",...(i===1?{SSB_t:"",B40_t:"",SSB_B40:"",F40:"",F_ABC:"",M:"",M_2014_16:"",pct_change:-100*swap/original.ABC_t}:d.rows[i===0?0:i-1])}));
     table(["Scenario","ABC (t)","Change (t)","Change (%)"],rows.map(([label,v])=>[label,n(v,1),signed(v-original.ABC_t,1),signed(100*(v/original.ABC_t-1),1)]));
+    if(febMode()) currentCSV.forEach(r=>{r.constraint_source="February 2026";r.february_ABC_t=32209;});
     const comparison=$("values").firstElementChild;
     table(["Year","Age","Original (M fish)","Refit (M fish)","Change (%)"],d.ages.map(r=>[r.year,r.age===10?"10+":r.age,n(r.original,3),n(r[fit],3),signed(100*(r[fit]/r.original-1),1)]));
     const heading=document.createElement("h3");
@@ -335,18 +343,19 @@
     const a=g.runs[0], b=g.runs.at(-1), swap=panel==="swap";
     $("goanav").hidden=false;
     $("goanav").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",el.dataset.panel===panel));
-    $("app").querySelector(".eyebrow").textContent=gulfTitle()+" / 2024 & 2026 assessments";
+    $("app").querySelector(".eyebrow").textContent=gulfTitle()+(febMode()?" / 2027 ABC · February vs November 2026":" / 2024 & 2026 assessments");
     $("mix").hidden=!swap; $("chart").hidden=swap;
     if(panel==="refit") return refitPanel();
     if(swap){
       const r=g.runs[mask], delta=r.ABC-a.ABC;
       $("numbers").children[2].innerHTML=`<span>Selected inputs</span><strong>${n(r.ABC,2)} kt</strong>`;
-      $("numbers").lastElementChild.innerHTML=`<span>From 2024 inputs</span><strong class="${tone(delta)}">${signed(delta,2)} kt</strong>`;
+      $("numbers").lastElementChild.innerHTML=`<span>From ${febMode()?"Feb":"2024"} inputs</span><strong class="${tone(delta)}">${signed(delta,2)} kt</strong>`;
       switches();
       $("other").textContent=`B40% ${n(r.B40)} kt · SSB ${n(r.SSB)} kt · SSB/B40% ${n(100*r.ratio)}% · F/F40% ${n(100*r.multiplier)}% · Ramp ${signed(r.ramp,2)} kt`;
       return;
     }
     if(panel==="impact") return;
+    const legend=febMode()?'<i class="old"></i>February <i class="pos"></i>November':'<i class="old"></i>2024 inputs <i class="pos"></i>2026 inputs';
     const metricsByAge=isCod()?codAge:goaAge;
     if(!Object.hasOwn(metricsByAge,measure)) measure="abc";
     const key=panel==="ages"?measure:panel;
@@ -357,7 +366,7 @@
       note="Each point uses its own B40%. The ramp difference is already included in the input contributions.";
       const rec=.2*(b.R-a.R)*(a.SPR0+b.SPR0), spr=b.B40-a.B40-rec;
       $("units").textContent="Tier 3 fishing rate relative to F40%";
-      $("legend").innerHTML='<i class="old"></i>2024 inputs <i class="pos"></i>2026 inputs';
+      $("legend").innerHTML=legend;
       $("insight").innerHTML=`<b>Change at full F40% ${signed(b.full-a.full,2)} kt · Change from ramp ${signed(b.ramp-a.ramp,2)} kt</b><br>
         At each projected population, the ramp reduces catch by ${n(-a.ramp,2)} and ${n(-b.ramp,2)} kt respectively. These two changes sum to the reconstructed ABC change. The input contributions already include the ramp response.<br><br>
         <b>B40% moved from ${n(a.B40)} to ${n(b.B40)} kt.</b> ${isCod()?"Benchmark recruitment":"Mean recruitment"} contributed ${signed(rec,2)} kt and unfished spawning biomass per recruit contributed ${signed(spr,2)} kt. These are biomass changes, separate from catch.`;
@@ -367,18 +376,18 @@
         $("insight").innerHTML+="<br><br><b>Natural mortality alone</b> · "+signed(g.effects[7]-g.mRamp,3)+" kt at full F40% and "+signed(g.mRamp,3)+" kt through the ramp, averaging all swap orders. Together these give the M contribution.";
       }
       if(isCod()) rows.splice(0,1,["Benchmark recruitment (million)","R",3],["Forecast recruitment (million)","forecast_R",3]);
-      table(["Quantity",2024+k,2026+k,"Change"],rows.map(([l,x,d])=>[l,n(a[x],d),n(b[x],d),signed(b[x]-a[x],d)]));
-      currentCSV=rows.map(([quantity,x])=>({quantity,from:2024+k,to:2026+k,old:a[x],updated:b[x],change:b[x]-a[x],B40_recruitment_effect_kt:rec,B40_spr_effect_kt:spr}));
+      table(["Quantity",leftLabel(k),rightLabel(k),"Change"],rows.map(([l,x,d])=>[l,n(a[x],d),n(b[x],d),signed(b[x]-a[x],d)]));
+      currentCSV=rows.map(([quantity,x])=>({quantity,from:leftLabel(k),to:rightLabel(k),old:a[x],updated:b[x],change:b[x]-a[x],B40_recruitment_effect_kt:rec,B40_spr_effect_kt:spr}));
     } else if(panel==="ages"){
       const [label,units,x,unit,dp]=metricsByAge[key], scale=x==="N"?1000:1;
       title=label+(isEast()?" · ages 0–14+":isCod()?" · ages 0–10+":" · ages 1–10+");
-      note="Blue represents 2024 inputs and teal 2026 inputs. Age 10+ includes older fish.";
+      note=febMode()?"February in blue, November in teal. Both target 2027.":"Blue represents 2024 inputs and teal 2026 inputs. Age 10+ includes older fish.";
       $("controls").insertAdjacentHTML("beforeend",'<select aria-label="GOA age measure" id="goa-age"></select>');
       const select=document.getElementById("goa-age");
       for(const [v,[name]] of Object.entries(metricsByAge))select.add(new Option(name,v));
       select.value=measure;
       $("units").textContent=units;
-      if(key!=="age_delta") $("legend").innerHTML='<i class="old"></i>2024 inputs <i class="pos"></i>2026 inputs';
+      if(key!=="age_delta") $("legend").innerHTML=legend;
       else note="Changes in projected catch at maximum ABC. Age 10+ includes older fish.";
       const d=g.ages.map(r=>r.abc_new-r.abc_old), ageLabel=i=>i===g.ages.length-1?g.ages[i].age+"+":g.ages[i].age;
       $("insight").textContent=`The largest loss in catch at maximum ABC is at age ${ageLabel(d.indexOf(Math.min(...d)))} (${signed(Math.min(...d),2)} kt). The age contributions sum to ${signed(b.ABC-a.ABC,2)} kt across all inputs. Age 10+ includes all older fish.`;
@@ -386,8 +395,8 @@
         $("insight").textContent=$("insight").textContent.replace("10+","14+");
         note=note.replace("10+","14+");
       }
-      table(["Age",2024+k+" ("+unit+")",2026+k+" ("+unit+")","Change"],g.ages.map((r,i)=>[ageLabel(i),n(r[x+"_old"]/scale,dp),n(r[x+"_new"]/scale,dp),signed((r[x+"_new"]-r[x+"_old"])/scale,dp)]));
-      currentCSV=g.ages.map((r,i)=>({from:2024+k,to:2026+k,age:ageLabel(i),measure:label,unit,old:r[x+"_old"]/scale,updated:r[x+"_new"]/scale,change:(r[x+"_new"]-r[x+"_old"])/scale}));
+      table(["Age",leftLabel(k)+" ("+unit+")",rightLabel(k)+" ("+unit+")","Change"],g.ages.map((r,i)=>[ageLabel(i),n(r[x+"_old"]/scale,dp),n(r[x+"_new"]/scale,dp),signed((r[x+"_new"]-r[x+"_old"])/scale,dp)]));
+      currentCSV=g.ages.map((r,i)=>({from:leftLabel(k),to:rightLabel(k),age:ageLabel(i),measure:label,unit,old:r[x+"_old"]/scale,updated:r[x+"_new"]/scale,change:(r[x+"_new"]-r[x+"_old"])/scale}));
     } else $("units").textContent="Reconstructed maximum ABC (kt)";
     currentTitle=gulfTitle()+" · "+caseLabels[period]+" · "+title;
     currentSVG=exportFigure(g.charts[key],currentTitle,$("units").textContent+(isCod()?" · Stock Synthesis":" · Rounded SAFE inputs"),note);
@@ -400,8 +409,8 @@
     const gap = now-old-(b-a);
     const k = period === "first" ? 1 : 2;
     $("controls").innerHTML = '<button type="button" id="goa-back">← Reported totals</button>';
-    document.getElementById("goa-back").onclick = () => {bio=false;render();};
-    $("numbers").innerHTML = `<div><span>Rebuilt · ${2024+k}</span><strong>${n(a,2)} kt</strong></div><span>→</span><div><span>Rebuilt · ${2026+k}</span><strong>${n(b,2)} kt</strong></div><div class="net"><span>W/C/WYK change</span><strong class="down">${signed(b-a,2)} kt</strong></div>`;
+    document.getElementById("goa-back").onclick = () => {if(febMode()) period="first";bio=false;render();};
+    $("numbers").innerHTML = `<div><span>Rebuilt · ${leftLabel(k)}</span><strong>${n(a,2)} kt</strong></div><span>→</span><div><span>Rebuilt · ${rightLabel(k)}</span><strong>${n(b,2)} kt</strong></div><div class="net"><span>W/C/WYK change</span><strong class="down">${signed(b-a,2)} kt</strong></div>`;
     $("app").querySelector(".mast h1").textContent = "GOA pollock ABC breakdown";
     $("app").querySelector(".mast p").textContent = "Western, Central and West Yakutat · Tier 3 reconstruction from rounded SAFE tables";
     $("units").textContent = "Maximum ABC contribution (kt)";
@@ -413,7 +422,7 @@
     currentSVG = exportFigure(g.plot,currentTitle,"Reconstructed maximum ABC contributions (kt) · 128 combinations","Rounded SAFE inputs, fixed recruitment. Spawning weights include maturity. Southeast Outside excluded.");
     $("img").src = imgURI(narrow.matches ? g.compact : g.plot); $("img").alt=currentTitle;
     currentFile=gulfFile()+period+"-decomposition";
-    currentCSV=g.labels.map((input,i)=>({input,contribution_kt:g.effects[i],from:2024+k,to:2026+k,model_old_kt:a,model_new_kt:b,reported_old_kt:old,reported_new_kt:now,replay_gap_kt:gap,seo_change_kt:-4.049}));
+    currentCSV=g.labels.map((input,i)=>({input,contribution_kt:g.effects[i],from:leftLabel(k),to:rightLabel(k),model_old_kt:a,model_new_kt:b,reported_old_kt:old,reported_new_kt:now,replay_gap_kt:gap,seo_change_kt:-4.049}));
     table(["Projection input","Change (kt)"],[...currentCSV.map(r=>[r.input,signed(r.contribution_kt,3)]),["Reconstructed change",signed(b-a,3)],["Replay difference",signed(gap,3)],["Reported W/C/WYK",signed(now-old,3)],["Southeast Outside","−4.049"],["GOA total",signed(now-old-4.049,3)]]);
     if(isCod()){
       $("app").querySelector(".mast h1").textContent=gulfTitle()+" ABC breakdown";
@@ -425,7 +434,13 @@
       currentSVG=exportFigure(g.plot,currentTitle,"Order-averaged ABC contributions (kt)",gulfTitle()+" · SS3 · 256 combinations");
       const m=g.effects[7], start=g.runs[0], end=g.runs.at(-1);
       $("insight").innerHTML="<b>Natural mortality contributed "+signed(m*1000,0)+" t ("+n(100*m/(now-old),1)+"% of the reported change).</b> "+$("insight").textContent;
-      $("context").innerHTML+='<p>Projection M '+n(start.M_projection,4)+' → '+n(end.M_projection,4)+' per year. Benchmark M '+n(start.M_benchmark,4)+' → '+n(end.M_benchmark,4)+' per year.</p>';
+      const rates='<p>Projection M '+n(start.M_projection,4)+' → '+n(end.M_projection,4)+' per year. Benchmark M '+n(start.M_benchmark,4)+' → '+n(end.M_benchmark,4)+' per year.</p>';
+      $("context").innerHTML+=rates;
+      if(febMode()){
+        $("app").querySelector(".mast p").textContent="2027 ABC · February’s second forecast versus November’s first forecast";
+        $("context").innerHTML="<h3>One fishing year · 2027</h3><p>February projected the January 2026 population. November re-estimated it. Both use 41,520 t of removals in 2026.</p><p>Contributions average all 40,320 input orders. Select M refit to see the sensitivity with November data and February mortality.</p>"+rates;
+        $("note").textContent="February ABC 32,209 t · November ABC 41,937 t · Reported increase 9,728 t. Rounded SS3 inputs.";
+      }
       const extra=[];
       if(isEast()){
         const ai=k===1?-.403:0;
@@ -447,7 +462,15 @@
     $("area").value = area;
     $("stock").replaceChildren(...list.map(x => new Option(x.stock,x.stock)));
     $("stock").value = stock;
+    const febAvailable=area==="goa" && isCod();
+    const febOption=$("period").querySelector('[value="feb"]');
+    if(febAvailable && !febOption) $("period").add(new Option("2027 ABC · Feb vs Nov 2026","feb"));
+    if(!febAvailable) {
+      febOption?.remove();
+      if(period==="feb"){period="first";bio=false;}
+    }
     $("period").value = period;
+    if(febMode()){bio=true;return goaBreakdown();}
     const v = item.values, [i,j] = {first:[0,2],second:[1,3],adjacent:[1,2]}[period];
     const a=v[i], b=v[j], diff=b-a;
     const label = area.toUpperCase()+" · "+stock;
@@ -509,6 +532,11 @@
 
   function render() {
     if (calendar() && chart === "time") chart = "waterfall";
+    if(febMode()) bio=true;
+    $("mix").querySelector("h2").textContent=febMode()?"Choose November inputs":"Choose the 2026 inputs";
+    $("mix").querySelector('[data-mask="0"]').textContent=febMode()?"All Feb":"All 2024";
+    $("mix").querySelector('[data-mask="127"],[data-mask="255"]').textContent=febMode()?"All Nov":"All 2026";
+    $("mix").querySelector("p").textContent=febMode()?"Turn on a switch to replace February inputs with November values. The 2026 catch is identical in both assessments.":"Turn on an input to use its 2026 value. Each number on the right shows how much the current result would change if you flipped just that switch.";
     const eight=isGoa() && isCod();
     if(!eight) mask &= 127;
     $("mix").querySelector('[data-mask="127"],[data-mask="255"]').dataset.mask=eight?"255":"127";
@@ -559,7 +587,7 @@
   $("csv").onclick = () => csv(currentCSV, currentFile);
   document.getElementById("download-grid").onclick = () => {
     if(isGoa()) return csv(gulfCase().runs.map(r=>({period,selected:r.mask===mask,...r,
-      ...Object.fromEntries(gulfCase().labels.map((label,i)=>[label,bitOn(r.mask,i)?2026:2024]))})), gulfFile()+period+"-runs");
+      ...Object.fromEntries(gulfCase().labels.map((label,i)=>[label,febMode()?(bitOn(r.mask,i)?"Nov 2026":"Feb 2026"):(bitOn(r.mask,i)?2026:2024)]))})), gulfFile()+period+"-runs");
     const { grid, meta, effects } = cases[id];
     csv(grid.map(r => ({comparison:id, old_target_year:meta.old, new_target_year:meta.new, hypothetical_2024_extension:calendar(),
       mask:r.mask, selected:mask === r.mask,

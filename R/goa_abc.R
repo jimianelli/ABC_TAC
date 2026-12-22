@@ -50,6 +50,7 @@ goa_grid <- function(file) {
 
 goa_views <- function(file, cod=FALSE) {
   grid <- if(cod) cod_grid(file) else goa_grid(file)
+  feb <- cod && min(read.csv(file)$year)==2025
   east <- cod && "sel2" %in% names(read.csv(file,nrows=1))
   age <- if(east) 0:14 else if(cod) 0:10 else 1:10
   nr <- nrow(grid)
@@ -61,6 +62,7 @@ goa_views <- function(file, cod=FALSE) {
   labels <- unname(abc_labels)
   labels[5] <- "Spawning wt. + maturity"
   if(cod) labels[3:8] <- c("Selectivity + fleet mix","Fishery weight","Mature weight","Recruitment","Terminal catch","Natural mortality")
+  if(feb) labels[7] <- "2026 catch"
   make <- function(key,reported) {
     y <- grid[,key]
     attribute_change <- function(y) vapply(bits,function(bit) {
@@ -100,7 +102,7 @@ goa_views <- function(file, cod=FALSE) {
     ages <- merge(cbind(age=age,profile(1,1)),cbind(age=age,profile(2,nr)),
                   by="age", suffixes=c("_old","_new"))
     names(ages) <- sub("^biology",if(cod) "M" else "maturity",names(ages))
-    case <- list(grid=runs,effects=tibble(effect=effects),goa=TRUE,cod=cod)
+    case <- list(grid=runs,effects=tibble(effect=effects),goa=TRUE,cod=cod,feb=feb)
     spec <- abc_cases[abc_cases$id==key,]
     vars <- c("abc","N","sel","fish","spawn",if(cod) "M" else "maturity")
     plots <- function(small) {
@@ -108,7 +110,7 @@ goa_views <- function(file, cod=FALSE) {
       figs <- map(setNames(vars,vars),function(x) draw(abc_at_age(ages,x)))
       figs$age_delta <- draw(abc_impact(c(paste("Age",head(age,-1)),paste0("Age ",max(age),"+")),ages$abc_new-ages$abc_old,compact=small))
       figs$waterfall <- draw(abc_waterfall(case,spec,compact=small))
-      figs$ramp <- draw(goa_ramp(runs[c(1,nr),]))
+      figs$ramp <- draw(goa_ramp(runs[c(1,nr),],feb))
       figs
     }
     list(mRamp=if(cod) attribute_change(runs$ramp)[8] else NULL,runs=runs,ages=ages,charts=plots(FALSE),mobile=plots(TRUE),model=model,reported=reported,effects=effects,labels=labels,
@@ -116,13 +118,14 @@ goa_views <- function(file, cod=FALSE) {
          compact=abc_svg(abc_impact(sub("wt. + maturity","wt. +\nmaturity",labels,fixed=TRUE),
                                   effects,compact=TRUE),5.25,4.4))
   }
+  if(feb) return(list(first=make("first",c(32.209,41.937))))
   if(east) return(list(first=make("first",c(153.617,123.787)),second=make("second",c(141.520,118.299))))
   if(cod) return(list(first=make("first",c(32.141,41.937)),second=make("second",c(30.193,35.866))))
   list(first=make("first",c(181.022,155.551)),second=make("second",c(133.075,106.221)))
 }
 
-goa_ramp <- function(d) {
-  d$vintage <- c("2024","2026")
+goa_ramp <- function(d,feb=FALSE) {
+  d$vintage <- if(feb) c("Feb","Nov") else c("2024","2026")
   ggplot(d,aes(ratio,multiplier)) + abc_theme() +
     annotate("rect",xmin=.50,xmax=1,ymin=.45,ymax=1.08,fill="#EDF6F5") +
     annotate("line",x=c(.50,1,1.25),y=c(.45/.95,1,1),linewidth=1,colour=abc_ink) +

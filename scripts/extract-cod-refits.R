@@ -1,7 +1,9 @@
 # Run at the repository root with original, base-fixed and both-fixed SS3 output folders.
 dirs <- commandArgs(trailingOnly=TRUE)
-stopifnot(length(dirs)==3L)
-out <- "data/abc-decomposition/refit"
+# Supply the original February fit as the fourth directory to use February constraints.
+stopifnot(length(dirs) %in% 3:4)
+feb <- length(dirs)==4L
+out <- if(feb) "data/abc-decomposition/feb" else "data/abc-decomposition/refit"
 library(tidyverse)
 extract <- function(dir,scenario) {
   path <- function(f) file.path(dir,f)
@@ -30,7 +32,7 @@ extract <- function(dir,scenario) {
     v <- as.numeric(pick(r[idx+2:60],paste0("^1 1 ",y," "))[4:14])
     tibble(scenario,year=y,age=0:10,millions=v/1000)
   })
-  abc <- map_dfr(2027:2028,function(y){
+  abc <- map_dfr(if(scenario=="February") 2026:2027 else 2027:2028,function(y){
     v <- pick(f,paste0("^1 ",y," 3 "))
     ssb <- as.numeric(v[9])/2
     rate <- sum(as.numeric(v[c(18,26,34)]))
@@ -43,9 +45,16 @@ extract <- function(dir,scenario) {
   stopifnot(all(is.finite(ages$millions)),all(ages$millions>0))
   list(diag=diag,ages=ages,abc=abc)
 }
-fits <- map2(dirs,c("Estimated","Base fixed","Both fixed"),extract)
+fits <- map2(dirs[1:3],c("Estimated","Base fixed","Both fixed"),extract)
 diag <- map_dfr(fits,"diag")
-stopifnot(all(diag$n==198:196),all(abs(diag$M-c(.530895,.493858,.493858))<1e-6),abs(diag$M_2014_16[3]-.819832)<1e-6)
+if(feb){
+  jan <- extract(dirs[4],"February")
+  stopifnot(all(round(jan$abc$ABC_t)==c(41520,32209)),jan$diag$n==197,
+            all(diag$n==198:196),all(diag$M[2:3]==jan$diag$M),
+            diag$M_2014_16[3]==jan$diag$M_2014_16)
+  write_csv(jan$diag,file.path(out,"february-fit.csv"))
+  write_csv(jan$abc,file.path(out,"february-abc.csv"))
+} else stopifnot(all(diag$n==198:196),all(abs(diag$M-c(.530895,.493858,.493858))<1e-6),abs(diag$M_2014_16[3]-.819832)<1e-6)
 ages <- map_dfr(fits,"ages") |> group_by(year,age) |> mutate(change_million=millions-first(millions),pct_change=100*change_million/first(millions)) |> ungroup()
 abc <- map_dfr(fits,"abc") |> group_by(year) |> mutate(change_t=ABC_t-first(ABC_t),pct_change=100*change_t/first(ABC_t)) |> ungroup()
 stopifnot(all(round(abc$ABC_t[1:2])==c(41937,35866)))
@@ -62,8 +71,8 @@ for(i in 1:3){
 }
 cat("Verified M schedules, ages 0–10+, 1977–2028\n")
 write_csv(diag,file.path(out,"diagnostics.csv"))
-write_csv(ages,file.path(out,"numbers.csv"))
-write_csv(abc,file.path(out,"abc.csv"))
+write_csv(filter(ages,!feb | year %in% 2026:2027),file.path(out,"numbers.csv"))
+write_csv(filter(abc,!feb | year==2027),file.path(out,"abc.csv"))
 source("R/cod_abc.R")
-g <- cod_grid("data/abc-decomposition/goa-cod.csv")
-write_csv(tibble(year=2027:2028,swap_t=1000*(g[128,c("first","second")]-g[256,c("first","second")])),file.path(out,"swap.csv"))
+g <- cod_grid(if(feb) file.path(out,"goa-cod.csv") else "data/abc-decomposition/goa-cod.csv")
+if(feb) write_csv(tibble(year=2027,swap_t=1000*(g[128,"first"]-g[256,"first"])),file.path(out,"swap.csv")) else write_csv(tibble(year=2027:2028,swap_t=1000*(g[128,c("first","second")]-g[256,c("first","second")])),file.path(out,"swap.csv"))

@@ -79,6 +79,10 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
   if (isTRUE(case$cod)) short[3:8] <- c("Selection\n+ fleets","Fishery\nweight","Mature\nweight","Recruit-\nment","Terminal\ncatch","Natural\nmortality")
   ends <- if (spec$old == spec$new) c("2024\nextended", "2026\ninputs") else
     c(paste0(spec$old, "\nABC"), paste0(spec$new, "\nABC"))
+  if(isTRUE(case$feb)){
+    ends <- c("Feb 2026\nABC","Nov 2026\nABC")
+    short[7] <- "2026\ncatch"
+  }
   labels <- c(ends[1], short, ends[2])
   if (!is.null(continuation)) {
     # First follow the old assumptions into the target year. The middle
@@ -104,6 +108,7 @@ abc_waterfall <- function(case, spec, continuation = NULL, compact = FALSE) {
     if (is.null(continuation)) labels <- c(ends[1], unname(abc_labels), ends[2])
     if (isTRUE(case$goa)) labels[6] <- "Mature weight"
     if (isTRUE(case$cod)) labels <- c(ends[1],"Age-3+ numbers","Age composition","Selection + fleets","Fishery weight","Mature weight","Recruitment","Terminal catch","Natural mortality",ends[2])
+    if(isTRUE(case$feb)) labels[8] <- "2026 catch"
     return(ggplot(d) + abc_theme() +
       theme(panel.grid.major.x = element_line(colour = abc_rule, linewidth = .35),
             axis.text.y = element_text(size = 11.5, colour = abc_ink, lineheight = .96)) +

@@ -11,7 +11,7 @@ cod_grid <- function(file) {
     d[[2]]$age <- 0:20
   }
   last <- nrow(d[[1]])
-  stopifnot(identical(names(d),c("2024","2026")),all(vapply(d,function(x) identical(x$age,0:(last-1)),logical(1))))
+  stopifnot(length(d)==2L,names(d)[1] %in% c("2024","2025"),names(d)[2]=="2026",all(vapply(d,function(x) identical(x$age,0:(last-1)),logical(1))))
   run <- function(mask) {
     pick <- function(i) d[[1L + as.integer(bitwAnd(mask,2^(i-1))!=0)]]
     N <- pick(2)$N

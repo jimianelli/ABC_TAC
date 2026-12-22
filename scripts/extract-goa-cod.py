@@ -1,5 +1,7 @@
 """Pass two fitted SS3 directories (2024 then 2026). Run at repo root."""
 import csv,sys
+feb="--feb" in sys.argv
+if feb: sys.argv.remove("--feb")
 east="--ebs" in sys.argv
 if east: sys.argv.remove("--ebs")
 from pathlib import Path
@@ -42,16 +44,24 @@ def extract(path,y):
     extra={}
     if east:
         extra=dict(sel2=age('Asel2',y+2,1),fish2=age('bodywt',y+2,1),spawn2=age('Fecund',y+2)/2)
+    if feb:
+        # Both forecasts start from January 2026 and remove the specified 2026 ABC.
+        if y==2025:
+            N=vector('NUMBERS_AT_AGE_Annual_2',2026)/1000
+            terminal=future
+            w=wt(2026,terminal)
+            future=rel[:,None]*fleets('Asel2',2027)
+        catch=41.520
     return dict(**extra,year=y,age=np.arange(n),N=N,M=m(y),s0=terminal.sum(axis=0)/max(terminal.sum(axis=0)),
-                w0=w,catch=catch,sel=future.sum(axis=0),fish=wt(y+1,future),spawn=age('Fecund',y+1)/2,
+                w0=w,catch=catch,sel=future.sum(axis=0),fish=wt(2027 if feb else y+1,future),spawn=age('Fecund',2027 if feb else y+1)/2,
                 recruitment=float(f[10])/1000,refR=field('Recr_unfished(Bmark)')/1000,
                 refM=m(1974),refSel=base@fleets('Asel2',1974),refSpawn=age('Fecund',1974)/2)
 
 rows=[]
-for year,path in zip([2024,2026],sys.argv[1:],strict=True):
+for year,path in zip([2025 if feb else 2024,2026],sys.argv[1:],strict=True):
     data=extract(path,year)
     rows.extend(dict(zip(data,r)) for r in zip(*np.broadcast_arrays(*data.values())))
-with open('data/abc-decomposition/'+('ebs' if east else 'goa')+'-cod.csv' ,'w') as out:
+with open('data/abc-decomposition/'+('feb/goa' if feb else 'ebs' if east else 'goa')+'-cod.csv' ,'w') as out:
     writer=csv.DictWriter(out,fieldnames=rows[0],lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)

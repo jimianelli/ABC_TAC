@@ -147,3 +147,21 @@ stopifnot(identical(unname(east[1:128,]),unname(east[129:256,])),
           abs(m_effect(cod[,"first"])-8.843832)<1e-6,
           abs(m_effect(cod[,"second"])-.727917)<1e-6)
 cat("PASS | M effects (kt)",m_effect(cod[,"first"]),m_effect(cod[,"second"]),"| EBS unchanged\n")
+
+# A common fishing year with a common 2026 catch assumption.
+febpath <- "data/abc-decomposition/feb"
+same <- cod_grid(file.path(febpath,"goa-cod.csv"))
+febabc <- read.csv(file.path(febpath,"february-abc.csv"))
+novabc <- read.csv(file.path(febpath,"abc.csv"))
+diag_feb <- read.csv(file.path(febpath,"february-fit.csv"))
+diag_nov <- read.csv(file.path(febpath,"diagnostics.csv"))
+stopifnot(all(round(febabc$ABC_t)==c(41520,32209)),
+          all(abs(novabc$ABC_t-c(41937.1,32747,33209.2))<.01),
+          all(abs(same[c(1,256),"first"]*1000-c(febabc$ABC_t[2],novabc$ABC_t[1]))<1.2),
+          max(abs(same[1:64,"first"]-same[65:128,"first"]))<1e-9,
+          max(abs(same[129:192,"first"]-same[193:256,"first"]))<1e-9,
+          max(abs(rowSums(same[,paste0("firstcatch",0:10)])-same[,"first"]))<1e-9,
+          all(diag_nov$M[2:3]==diag_feb$M),diag_nov$M_2014_16[3]==diag_feb$M_2014_16,
+          all(c(diag_nov$min_eigen,diag_feb$min_eigen)>0),
+          all(c(diag_nov$gradient,diag_feb$gradient)<1e-4))
+cat("PASS | February vs November | 256 combinations | M contribution",m_effect(same[,"first"]),"kt\n")

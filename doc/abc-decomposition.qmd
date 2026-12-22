@@ -30,6 +30,9 @@ bundle$east <- goa_views("../data/abc-decomposition/ebs-cod.csv",cod=TRUE)
 bundle$cod <- goa_views("../data/abc-decomposition/goa-cod.csv",cod=TRUE)
 source("../R/cod_refit.R")
 bundle$refits <- cod_refits("../data/abc-decomposition/refit",bundle$cod)
+same <- goa_views("../data/abc-decomposition/feb/goa-cod.csv",cod=TRUE)
+bundle$cod$feb <- same$first
+bundle$refits$feb <- cod_refits("../data/abc-decomposition/feb",same)$first
 bundle$goa <- goa_views("../data/abc-decomposition/goa.csv")
 ramp <- abc_ramp_views(bundle$cases, bundle$goa)
 for (key in names(ramp)) {
@@ -88,7 +91,7 @@ summary_gt <- summary_data |>
       <div id="abc-filter" hidden>
         <label>Region<select id="abc-area"><option value="goa">Gulf of Alaska</option><option value="bsai">Bering Sea &amp; Aleutian Islands</option></select></label>
         <label>Species or stock<select id="abc-stock"></select></label>
-        <label>Compare fishing years<select id="abc-period"><option value="first">2025 → 2027 · first year</option><option value="second">2026 → 2028 · second year</option><option value="adjacent">2026 → 2027 · adjacent</option></select></label>
+        <label>Comparison<select id="abc-period"><option value="first">2025 → 2027 · first year</option><option value="second">2026 → 2028 · second year</option><option value="adjacent">2026 → 2027 · adjacent</option></select></label>
       </div>
       <h2 id="abc-case-title">Compare fishing years</h2>
       <div id="abc-options" role="group" aria-labelledby="abc-case-title"></div>
@@ -147,6 +150,9 @@ summary_gt <- summary_data |>
       <h3>GOA Pacific cod · Model 24.0</h3>
       <p>Stock Synthesis archives from AFSC for <a href="https://afsc-assessments.github.io/goapcod/2024_Assessment/November_Models/">2024</a> and <a href="https://afsc-assessments.github.io/goapcod/2026_Assessment/November_Model/">2026</a> reproduce the four rounded ABCs. The 2026 run used control-file initial values because the archive omitted the requested parameter file. The age-based replay uses rounded SS3 output and differs by up to 1.1 t.</p>
       <p>Scale terminal age 3+ numbers and swap the age profile for ages 0–10+. The selectivity switch includes fleet shares. Fishery weights are fleet-weighted by fishing mortality at age. Mature weight includes the female fraction. The eighth switch changes projection and benchmark natural mortality together, recomputing survival and reference points while holding fitted numbers fixed. Contributions average all 40,320 orders of the eight inputs across 256 combinations. Effects of M on the historical fit remain in the other inputs. Recruitment switches both benchmark and forecast values. The catch switch sets terminal removals. Each second-year run uses its own first-year ABC. The January spawning biomass determines the Tier 3 rate. SS3 uses historical benchmark biology for B40% and F40%.</p>
+      <h3>GOA Pacific cod · February versus November 2026</h3>
+      <p>The <a href="https://meetings.npfmc.org/CommentReview/DownloadFile?fileName=C1+GOA+Pcod+Assessment.pdf&amp;p=f00593eb-12f5-458c-842e-a5cdd45306bb.pdf">February assessment</a> used the <a href="https://afsc-assessments.github.io/goapcod/2025_Assessment/January_Model/model_files/M24.0_SS3_files.zip">January Model 24.0 archive</a>. Its second forecast and the November assessment’s first forecast both target 2027. February supplied the 41,520 t ABC for 2026. Both replays start in January 2026 and use 41,520 t of removals, so the catch contribution is zero. February’s starting numbers are projected and November’s are fitted. The age profiles show January 2027.</p>
+      <p>For this comparison, the November refit fixes baseline M at February’s 0.495437730202. The second option also fixes 2014–16 M at 0.838600197257. The projection-only swap uses February’s projection and benchmark M. The refit re-estimates the population and recalculates benchmarks. The difference between the two experiments includes both responses. The other comparison periods retain the 2024 constraints.</p>
       <h3>GOA Pacific cod · full M refits</h3>
       <p>The M refit panel uses the original 2026 fit as the reference for both experiments. The first fixes baseline mortality at the 2024 estimate and estimates the 2014–16 exception. The second fixes that exception as well. Both retain 2026 inputs and re-estimate every remaining free parameter. Maximum gradients were below 0.00001 and both Hessians were positive definite. SS3 warned about a time block ending in 2026. The output mortality schedules were checked through 2028.</p>
       <p>The Sankey divides the total reduction into the direct projection swap and the additional difference after refitting. This accounting depends on the order of the comparison. The second part includes changes to fitted numbers, other parameters and recalculated benchmarks. The two parts overlap with the eight-factor attribution and must not be added to it.</p>
