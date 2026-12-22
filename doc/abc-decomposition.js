@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa, cod, east, refits, bins, factors, northern, archive } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa, cod, east, refits, bins, factors, northern, archive, replay } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -510,6 +510,66 @@
   }
 
   let bio = q.get("bio")==="1";
+  const replayTable=document.createElement("table");
+  replayTable.createTHead().id="abc-rhead";
+  replayTable.createTBody().id="abc-rrows";
+  $("rtable").append(replayTable);
+  const replayMetrics=["F40","SSB","ABC"], treatments=["age","uniform","mixed"];
+  const treatmentNames={age:"Age-specific",uniform:"Uniform",mixed:"Mixed"};
+  function replayRows(){
+    const tol=Number($("rt").value), metric=$("rm").value;
+    const rows=replay.filter(r=>(!$("rf").value||r.fmp===$("rf").value)&&
+      (!$("rs").value||r.stock===$("rs").value)&&(!$("ry").value||r.year===Number($("ry").value)));
+    const pass=(r,t,k)=>Math.abs(r[t+"_"+k]-r["saved_"+k])<=tol*r["saved_"+k];
+    const matches=(r,ks)=>treatments.filter(t=>ks.every(k=>pass(r,t,k)));
+    const labels=ts=>ts.map(t=>treatmentNames[t]).join(" + ")||"None";
+    const results=rows.map(r=>({...r, tolerance_percent:tol*100,
+      ...Object.fromEntries(replayMetrics.map(k=>["match_"+k,labels(matches(r,[k]))])),joint:labels(matches(r,replayMetrics))}));
+    $("rcsv").onclick=()=>csv(results,"selectivity-replays-"+($("rf").value||"both"));
+    $("rcount").textContent=rows.length+" run-years · Joint matches · "+
+      treatments.map(t=>treatmentNames[t]+" "+rows.filter(r=>matches(r,replayMetrics).includes(t)).length).join(" · ")+
+      " · No joint match "+results.filter(r=>r.joint==="None").length;
+    $("rhint").textContent="F40% alone cannot separate age-specific and mixed selection. Each uses the same reference curve.";
+    const columns=metric==="all"?["F40%","SSB","ABC","Joint match"]:["Archived "+(metric==="F40"?"F40%":metric),...Object.values(treatmentNames)];
+    $("rhead").innerHTML="<tr>"+["FMP","Stock","Year","Run",...columns].map(c=>"<th>"+c+"</th>").join("")+"</tr>";
+    const fmt=x=>x.toLocaleString("en-US",{maximumSignificantDigits:7});
+    $("rrows").innerHTML=results.map(r=>{
+      let cells;
+      if(metric==="all"){
+        cells=replayMetrics.map(k=>'<td class="'+(r["match_"+k]==="None"?"miss":"")+'">'+r["match_"+k]+'<small>'+fmt(r["saved_"+k])+'</small></td>').join("")+
+          '<td class="'+(r.joint==="None"?"miss":"pass")+'">'+r.joint+'</td>';
+      }else{
+        const base=r["saved_"+metric];
+        cells="<td>"+fmt(base)+"</td>"+treatments.map(t=>{
+          const v=r[t+"_"+metric],delta=100*(v-base)/base,ok=pass(r,t,metric);
+          return '<td class="'+(ok?"pass":"")+'">'+fmt(v)+'<small>'+(ok?"Match · ":"")+(delta>0?"+":"")+delta.toFixed(4)+'%</small></td>';
+        }).join("");
+      }
+      return `<tr><td>${r.fmp}</td><td>${r.stock}</td><td>${r.year}</td><td><a href="${r.source}" target="_blank" rel="noopener">${r.run}</a></td>${cells}</tr>`;
+    }).join("");
+    $("rrows").closest(".scroll-table").scrollTop=0;
+  }
+  function replayYears(){
+    const years=replay.filter(r=>(!$("rf").value||r.fmp===$("rf").value)&&(!$("rs").value||r.stock===$("rs").value)).map(r=>r.year);
+    $("ry").replaceChildren(new Option("All years",""),...[...new Set(years)].sort().map(y=>new Option(y,y)));
+    replayRows();
+  }
+  function replayStocks(selected){
+    const names=replay.filter(r=>!$("rf").value||r.fmp===$("rf").value).map(r=>r.stock);
+    $("rs").replaceChildren(new Option("All stocks",""),...[...new Set(names)].sort().map(s=>new Option(s,s)));
+    if(names.includes(selected)) $("rs").value=selected;
+    replayYears();
+  }
+  $("rf").onchange=()=>replayStocks("");
+  $("rs").onchange=replayYears;
+  $("ry").onchange=$("rt").onchange=$("rm").onchange=replayRows;
+  function openReplay(fmp,selected){
+    $("rf").value=fmp;
+    replayStocks(selected);
+    $("replay").open=true;
+    $("replay").scrollIntoView();
+  }
+  $("replay").addEventListener("toggle",()=>{if($("replay").open&&!$("rs").options.length) replayStocks("");});
   function historyRows(){
     const rows=archive.filter(r=>(!$("hf").value||r.fmp===$("hf").value)&&(!$("hs").value||r.stock===$("hs").value));
     const sum=key=>rows.reduce((a,r)=>a+Number(r[key]),0);
@@ -557,7 +617,10 @@
       $("history").open=true;
       $("history").scrollIntoView();
     };
-    $("controls").prepend(historyButton);
+    const outputButton=document.createElement("button");
+    outputButton.textContent="Historical outputs";
+    outputButton.onclick=()=>openReplay("GOA","Northern rockfish");
+    $("controls").prepend(historyButton,outputButton);
     $("context").innerHTML=`<h3>Where selection applies</h3><p><b>Age-specific</b> uses the fishery curve for F40% and projections.<br><b>Uniform</b> sets selection to one at every age for both.<br><b>Mixed</b> calculates F40% with the fishery curve, then applies uniform selection to catches and survival.</p><p>Reported ${year} ABC is ${n(reported,0)} t. The mixed run is closest. The authors’ production files remain unverified.</p>`;
     $("units").textContent="Change from age-specific selection";
     $("legend").textContent="Values at right are in original units";
@@ -796,4 +859,5 @@
   $("methods").onclick = $("about").onclick = () => $("info").showModal();
   [$("info"), $("full")].forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   render();
+  if(["GOA","BSAI"].includes(q.get("outputs"))) requestAnimationFrame(()=>openReplay(q.get("outputs"),q.get("filter")));
 })();

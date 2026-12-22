@@ -32,6 +32,7 @@ source("../R/cod_refit.R")
 source("../R/cod_bins.R")
 bundle$bins <- cod_bins("../data/abc-decomposition/feb/bins.csv")
 source("../R/rockfish.R")
+bundle$replay <- read.csv("../data/abc-decomposition/spm-replay.csv")
 bundle$archive <- read.csv("../data/abc-decomposition/spm-history.csv", colClasses="character")
 bundle$northern <- northern_experiments("../data/abc-decomposition/northern-experiments.csv")
 bundle$factors <- map(set_names(c("pop","nork","norkUniform","yfs")),stock_factors,path="../data/abc-decomposition")
@@ -139,6 +140,28 @@ summary_gt <- summary_data |>
       </div>
     </section>
   </div>
+  <details class="wrap" id="abc-replay">
+    <summary>Historical projection outputs by FMP · Which selectivity treatment matches?</summary>
+    <p>Compare archived Alternative 1 results with three reruns. <b>Age-specific</b> uses the fishery curves throughout. <b>Uniform</b> uses one at every age throughout. <b>Mixed</b> uses the curves for reference points and uniform selection in the projection.</p>
+    <div class="replayFilters">
+      <label>FMP<select id="abc-rf"><option>GOA</option><option>BSAI</option><option value="">Both</option></select></label>
+      <label>Stock<select id="abc-rs"></select></label>
+      <label>Projection year<select id="abc-ry"></select></label>
+      <label>Match tolerance<select id="abc-rt"><option value="0.00001">Strict · 0.001%</option><option value="0.01">Within 1%</option></select></label>
+      <label>Display<select id="abc-rm"><option value="all">All matches</option><option>F40</option><option>SSB</option><option>ABC</option></select></label>
+      <button type="button" id="abc-rcsv">CSV ↓</button>
+    </div>
+    <p id="abc-rcount" aria-live="polite"></p>
+    <p id="abc-rhint"></p>
+    <div class="scroll-table" id="abc-rtable"></div>
+    <p>Choose F40, SSB or ABC under Display to see the values and percentage differences. Open a run name for the original files. SSB and ABC retain each archive’s mass units, which vary by stock. Compare values within a row.</p>
+    <details><summary>What counts as a match?</summary>
+      <p>Each metric must fall within the selected percentage of its archived value. All three must pass for a joint match. The 1% option is a sensitivity check. A close match does not establish the original code path.</p>
+      <p>Years are forecast labels in saved test runs, including future projections. Each run repeats its equilibrium F at 40% SPR across years. SSB and ABC are annual simulation means. These are archived projections, distinct from adopted ABCs. The input inventory below covers a different set of examples.</p>
+      <p>For Northern and Dusky rockfish, author_f and max runs have different catch assumptions. The Northern 2021 folder starts in 2020. The 2023 and 2024 base folders repeat 2022 outputs, so each distinct run appears once. Later years in the older rockfish simulations diverge slightly. The archived and replayed simulation paths differ.</p>
+      <p>For the gm1, gm2 and t1 examples the archived catches follow ABC after year one. All three reruns use this inferred schedule. Western GOA rock sole identification is provisional. GOA POP retains the saved 2020 start label even though the catch inputs begin in 2023.</p>
+    </details>
+  </details>
   <details class="wrap" id="abc-history">
     <summary>Historical selectivity by FMP and stock · SPM and NOAA inputs</summary>
     <p>Each row links to a projection input. Lines show raw selectivity from youngest to oldest modeled age for each sex and fishery, scaled to the file maximum. A horizontal line indicates constant selection.</p>

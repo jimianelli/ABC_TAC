@@ -220,3 +220,15 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
 #abc-history .scroll-table {overflow:auto;max-height:32rem}
 #abc-history td {white-space:nowrap;padding:.3rem .55rem}
 #abc-history th {position:sticky;top:0;background:#e3edf0;color:#173e50}
+#abc-replay {padding:1rem; margin-block:1rem; background:#f1f6f7; border-radius:10px; min-width:0}
+#abc-replay summary {font-weight:700;cursor:pointer;color:#155470}
+#abc-replay .replayFilters {display:flex;flex-wrap:wrap;align-items:end;gap:.65rem}
+#abc-replay label {display:grid;gap:.25rem;min-width:0;max-width:100%}
+#abc-replay select {width:auto;max-width:100%}
+#abc-replay .scroll-table {overflow:auto;max-height:30rem;background:white}
+#abc-replay td,#abc-replay th {white-space:nowrap;padding:.4rem .6rem}
+#abc-replay th {position:sticky;top:0;background:#173e50;color:white}
+#abc-replay td small {display:block;font-weight:400}
+#abc-replay .pass {background:#dbf1e9;color:#08543d}
+#abc-replay .miss {background:#fff0dc;color:#883c02}
+#abc-rcount {font-weight:700;color:#173e50}
