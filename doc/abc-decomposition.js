@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa, cod, east, refits, bins } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa, cod, east, refits, bins, factors } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -305,40 +305,53 @@
   };
   let fit=allowed(["base","both"],"fit");
   let base=allowed(["November","February"],"base");
-  const binKeys=["length_cm","weight_kg","N_million","change"];
+  const binKeys=["length_cm","weight_kg","N_million","change","ssb"];
+  let step=allowed(["both","shift","width"],"step");
   let metric=allowed(binKeys,"metric");
   function binPanel(){
-    const d=bins[base], a=d.rows[0], b=d.rows[11], idx=binKeys.indexOf(metric);
-    const names=["Length (cm)","Weight (kg)","Numbers (million fish)","Change in numbers (%)"];
+    const d=bins[base][step], a=d.rows[0], b=d.rows[11], idx=binKeys.indexOf(metric);
+    const names=["Length (cm)","Weight (kg)","Numbers (million fish)","Change in numbers (%)","Annual SSB change (%)"];
     const plot=d.charts[idx];
+    const steps={both:"Both corrections",shift:"1 · Shift by 1 cm",width:"2 · Widen to 5 cm"};
+    const before=step==="width"?"Shifted":"February", after=step==="shift"?"Shifted":"November";
     $("app").querySelector(".mast h1").textContent="GOA Pacific cod · Length bins";
-    $("app").querySelector(".mast p").textContent=base+" 2026 data held fixed · February → November bins · Full SS3 refits";
-    $("numbers").innerHTML=[["Growth K",a.K,b.K,4],["Baseline M",a.M,b.M,4],["2027 ABC (t)",a.ABC2027,b.ABC2027,1]].map(([label,x,y,p])=>
+    $("app").querySelector(".mast p").textContent=base+" 2026 data held fixed · "+before+" → "+after+" bins · Full SS3 refits";
+    $("numbers").innerHTML=[["Growth K",a.K,b.K,4],["Baseline M",a.M,b.M,4],["2027 SSB (t)",a.SSB2027,b.SSB2027,1],["2027 ABC (t)",a.ABC2027,b.ABC2027,1]].map(([label,x,y,p])=>
       `<div><span>${label}</span><strong style="font-size:clamp(15px,1.5vw,22px)">${n(x,p)} → ${n(y,p)}</strong><span>${signed(y-x,p)} · ${signed(100*(y/x-1),1)}%</span></div>`).join("");
     $("controls").innerHTML="";
     for(const [label,choices,value,update] of [
       ["Assessment data",["November","February"],base,v=>base=v],
+      ["Correction",Object.keys(steps),step,v=>step=v],
       ["Age measure",binKeys,metric,v=>metric=v]]){
       const s=document.createElement("select");
       s.setAttribute("aria-label",label);
-      choices.forEach((v,i)=>s.add(new Option(choices===binKeys?names[i]:v+" data",v)));
+      choices.forEach((v,i)=>s.add(new Option(choices===binKeys?names[i]:steps[v]||v+" data",v)));
       s.value=value;
       s.onchange=e=>{e.stopPropagation();update(s.value);render();};
       $("controls").append(s);
     }
     $("units").textContent=names[idx];
-    $("legend").innerHTML=idx===3?'<i class="pos"></i>Increase <i class="neg"></i>Decrease':'<i class="old"></i>February bins <i class="pos"></i>November bins';
-    $("context").innerHTML="<h3>Why M changed</h3><p>November redefined length ranges for 857 historical age samples. For example, SS3 treated one sample as 23.5 cm in February and 24.5–28.5 cm in November. The same age counts now inform growth and survival over a wider range.</p><p>Switch the assessment data to repeat the bin change on either base. Averaging both comparisons attributes 87% of the rise in estimated M and 24.6% (+2,394 t) of the 2027 ABC increase to bin treatment.</p>";
+    $("legend").innerHTML=idx>=3?'<i class="pos"></i>Increase <i class="neg"></i>Decrease':'<i class="old"></i>'+before+' bins <i class="pos"></i>'+after+' bins';
+    const one=bins[base].shift, two=bins[base].width;
+    $("context").innerHTML=`<h3>Two corrections</h3><p>For one historical sample, SS3 first shifts the effective length from 23.5 to 24.5 cm, then includes 24.5–28.5 cm. Each step refits growth, survival and abundance together.</p>
+      <p><b>2027 ABC · ${base} data</b><br>1 · Shift ${signed(one.rows[11].ABC2027-one.rows[0].ABC2027,1)} t<br>2 · Widen ${signed(two.rows[11].ABC2027-two.rows[0].ABC2027,1)} t</p>
+      <p><b>${steps[step]} · 1977–${d.years.at(-1).year}</b><br>Mean SSB change ${signed(d.mean,2)}%<br>Mean absolute change ${n(d.absolute,2)}%</p>`;
     const x=d.rows[4],y=d.rows[15];
     $("insight").textContent=`Age 4 · 2023 cohort with ${base} data. Weight rises from ${n(x.weight_kg,3)} to ${n(y.weight_kg,3)} kg while abundance falls from ${n(x.N_million,2)} to ${n(y.N_million,2)} million fish.`;
+    if(idx===4) $("insight").textContent="On November data the shift alone gives 0.46% mean absolute SSB change. The full correction gives 2.01%. The authors’ exact comparison remains unconfirmed.";
     $("note").textContent="January 2027 forecasts · 10+ includes older fish. M is estimated freely here. The M refit tab instead constrains mortality.";
-    currentTitle="GOA cod · "+base+" data · "+names[idx];
-    currentSVG=exportFigure(plot.full,currentTitle,"2027 · "+$("legend").innerText,"SS3 Model 24.0 · February versus November 2026 length bins");
+    currentTitle="GOA cod · "+base+" · "+steps[step]+" · "+names[idx];
+    currentSVG=exportFigure(plot.full,currentTitle,before+" → "+after+" bins · "+$("legend").innerText,"SS3 Model 24.0 · Conditional age-at-length refits");
     $("img").src=imgURI(narrow.matches?plot.small:plot.full);
-    $("img").alt=currentTitle+" by age under February and November length bins";
-    currentFile="goa-cod-2027-bins-"+base+"-"+metric;
+    $("img").alt=currentTitle+(idx===4?" by year":" by age");
+    currentFile="goa-cod-2027-bins-"+base+"-"+step+"-"+metric;
+    if(idx===4){
+      currentCSV=d.years.map(r=>({base,step,...r}));
+      table(["Year",before+" SSB (t)",after+" SSB (t)","Change (%)"],d.years.map(r=>[r.year,n(r.before_t),n(r.after_t),signed(r.change_pct,2)]));
+      return;
+    }
     currentCSV=d.rows.map(r=>({...r,age:r.age===10?"10+":r.age,year:2027,change_N_pct:100*(r.N_million/d.rows[r.age].N_million-1)}));
-    table(["Age","Feb cm","Nov cm","Feb kg","Nov kg","Feb millions","Nov millions","Δ N (%)"],currentCSV.slice(11).map((r,i)=>{
+    table(["Age",before+" cm",after+" cm",before+" kg",after+" kg",before+" millions",after+" millions","Δ N (%)"],currentCSV.slice(11).map((r,i)=>{
       const o=currentCSV[i];
       return [r.age,n(o.length_cm),n(r.length_cm),n(o.weight_kg,4),n(r.weight_kg,4),n(o.N_million,3),n(r.N_million,3),signed(r.change_N_pct,1)];
     }));
@@ -497,6 +510,49 @@
   }
 
   let bio = q.get("bio")==="1";
+  function factorPanel(key,a,b){
+    const d=factors[key][period], sole=key==="yfs", [x,y]=d.model;
+    if(Math.abs(d.values.reduce((s,v)=>s+v,0)-(b-a))>.01) throw Error("ABC endpoints changed");
+    $("app").querySelector(".mast h1").textContent=stock+" · ABC contributions";
+    $("app").querySelector(".mast p").textContent=area.toUpperCase()+" · "+caseLabels[period]+" · "+(sole?"Published model sequence":"Exploratory age-based projection");
+    $("controls").innerHTML='<button type="button">← Reported totals</button>';
+    $("controls").firstChild.onclick=()=>{bio=false;render();};
+    if(!sole){
+      const grid=document.createElement("button");
+      grid.textContent="256 input combinations ↓ CSV";
+      grid.onclick=()=>csv(d.runs,key+"-projections");
+      $("controls").append(grid);
+    }
+    $("units").textContent="Contribution to reported ABC change (t)";
+    $("legend").innerHTML='<i class="pos"></i>Increase <i class="neg"></i>Decrease';
+    $("context").innerHTML=sole?
+      "<h3>Tier 1 → Tier 3a</h3><p>First apply the alternative Tier 3 ABC in the 2024 model output. Next move to the 2026 Model 25.0, including new data and forecast years. Model 25.0a revises survey age weights. Model 25.0b adds bottom temperature to survey catchability (q).</p><p>This sequence is order dependent. Age-specific swaps require the final 2026 inputs.</p>":
+      "<h3>Eight factors · 256 combinations</h3><p>Each contribution averages all update orders. Age composition changes the proportions at fixed abundance. Mature weight combines maturity and spawning weight.</p><p><b>Reconstruction differs from advice.</b> The published age schedules give "+n(x,0)+" → "+n(y,0)+" t. The gap includes differences between the available inputs and the assessment projections.</p>";
+    if(!sole){
+      const [oldB,newB]=key==="pop"?(period==="first"?[637024,634354]:[617148,615309]):
+        (period==="first"?[96967,81448]:[95374,80547]);
+      // ABC = projected age-2+ biomass × realized catch fraction.
+      const scale=(newB-oldB)*(a/oldB+b/newB)/2;
+      $("context").insertAdjacentHTML("beforeend",`<details><summary>Check against reported biomass</summary>
+        <p>Reported age-2+ biomass changes from ${n(oldB,0)} to ${n(newB,0)} t. ABC as a share of biomass changes from ${n(100*a/oldB,2)}% to ${n(100*b/newB,2)}%.</p>
+        <p>Averaging both orders gives ${signed(scale,1)} t from biomass and ${signed(b-a-scale,1)} t from the catch fraction. This separate accounting uses the reported values and sums to the reported change.</p></details>`);
+    }
+    const gap=(b-a)-(y-x);
+    $("insight").textContent=sole?
+      "Changing the rule first moves ABC from "+n(a,0)+" to "+n(a+d.values[0],0)+" t. The subsequent model and data changes together contribute "+signed(b-a-d.values[0],0)+" t.":
+      "Eight modeled effects sum to "+signed(y-x,1)+" t. The unexplained difference of "+signed(gap,1)+" t brings the total to "+signed(b-a,0)+" t."+(gap*(b-a)>0 && (b-a)*(y-x)<0?" The reconstruction reverses the direction of the reported change.":"");
+    $("note").textContent=sole?"Ordered contrasts from published ABCs · See Methods & data for model definitions.":"Deterministic sensitivity · The unexplained gap has no biological attribution.";
+    currentTitle=stock+" · "+caseLabels[period]+" · ABC change (t)";
+    currentFile=key+"-"+period+"-contributions";
+    currentSVG=exportFigure(d.full,currentTitle,$("app").querySelector(".mast p").textContent,$("note").textContent);
+    $("img").src=imgURI(narrow.matches?d.small:d.full);
+    $("img").alt=currentTitle+" · "+$("insight").textContent;
+    let running=a;
+    currentCSV=d.labels.map((factor,i)=>({stock,period,factor,change_t:d.values[i],from_t:a,to_t:b,
+      cumulative_t:running+=d.values[i],model_from_t:x,model_to_t:y}));
+    table(["Factor","Change (t)",sole?"ABC after step (t)":"Running total (t)"],
+      currentCSV.map(r=>[r.factor,signed(r.change_t,2),n(r.cumulative_t,2)]));
+  }
   function speciesView() {
     const list = species[area];
     const item = list.find(x => x.stock === stock) || list.find(x => x.stock === (area === "goa" ? "Pollock" : "EBS pollock"));
@@ -520,12 +576,20 @@
     $("app").querySelector(".eyebrow").textContent = "Alaska groundfish / 2024 & 2026 cycles";
     $("app").querySelector(".mast p").textContent = "Compare reported ABCs for any stock in either region.";
     const eligible = (isCod() || (area==="goa" && stock==="Pollock")) && period!=="adjacent";
-    if (!eligible) bio=false;
-    if (bio) return goaBreakdown();
+    const extra=period==="adjacent"?null:area==="goa"?({"Pacific ocean perch":"pop","Northern rockfish":"nork"})[stock]:stock==="Yellowfin sole"?"yfs":null;
+    if (!eligible && !extra) bio=false;
+    if (bio && !extra) return goaBreakdown();
     $("numbers").innerHTML = `<div><span>2024 cycle · ${2025+i}</span><strong>${n(a,0)} <small>t</small></strong></div><span class="arrow">→</span>
       <div><span>Council · ${2025+j}</span><strong>${n(b,0)} <small>t</small></strong></div>
       <div class="net"><span>Net change</span><strong class="${tone(diff)}">${signed(diff,0)} <small>t</small> <em>${a?signed(100*diff/a)+"%":"—"}</em></strong></div>`;
     $("controls").innerHTML = "<h2>"+label+"</h2>";
+    if(extra){
+      if(bio) return factorPanel(extra,a,b);
+      const button=document.createElement("button");
+      button.textContent=extra==="yfs"?"Model contributions":"Eight-factor sensitivity";
+      button.onclick=()=>{bio=true;render();};
+      $("controls").append(button);
+    }
     if (eligible || (area==="bsai" && stock==="EBS pollock")) {
       const btn=document.createElement("button");
       btn.textContent=isCod()?"Eight-factor breakdown":"Seven-factor breakdown";
@@ -593,7 +657,7 @@
     if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.dataset.chart) $("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.id === "abc-age") $("age").focus({preventScroll:true});
-    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure,fit,base,metric});
+    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure,fit,base,metric,step});
     try { history.replaceState(null, "", "#" + params); } catch { /* Some local viewers restrict file history. */ }
   }
   function save(text, name, type) {

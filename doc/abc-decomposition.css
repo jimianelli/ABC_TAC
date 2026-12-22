@@ -182,7 +182,7 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
 #abc-app #goa-age {margin-left:8px}
 
 #abc-app:has(#abc-goanav:not([hidden]) [data-panel="bins"][aria-pressed="true"]) .totals {
-  grid-template-columns: 1fr 1fr 1.3fr;
+  grid-template-columns: 1fr 1fr;
 }
 @media (max-width: 720px) {
   #abc-app:has(#abc-goanav:not([hidden]) [data-panel="bins"][aria-pressed="true"]) .totals {
@@ -190,3 +190,14 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
   }
   #abc-app .totals div:nth-child(3):last-child { grid-column: 1/-1; text-align: left; }
 }
+#abc-app:has([data-panel="bins"][aria-pressed="true"]) #abc-controls { flex-wrap: wrap; }
+@media (max-width: 540px) {
+  #abc-app:has(#abc-goanav:not([hidden]) [data-panel="bins"][aria-pressed="true"]) .totals {
+    grid-template-columns: 1fr;
+  }
+  #abc-app:has(#abc-goanav:not([hidden]) [data-panel="bins"][aria-pressed="true"]) .totals div {
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  }
+}
+#abc-app:has(#abc-goanav:not([hidden]) [data-panel="bins"][aria-pressed="true"]) .context p+p,
+#abc-app .context:has(details) p+p { display:block; }
