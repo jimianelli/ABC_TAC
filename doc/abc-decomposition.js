@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa, cod, east, refits, bins, factors } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa, cod, east, refits, bins, factors, northern } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -510,8 +510,40 @@
   }
 
   let bio = q.get("bio")==="1";
-  let selection=allowed(["age","uniform"],"selection");
+  function experimentButton(){
+    const button=document.createElement("button");
+    button.textContent="Compare 3 selectivity experiments";
+    button.onclick=()=>{selection="experiments";bio=true;render();};
+    return button;
+  }
+  function northernPanel(reported){
+    const d=northern[period], [age,uniform,mixed]=d.rows;
+    const year=age.year;
+    const labels=["Age-specific","Uniform","Mixed"];
+    $("app").querySelector(".mast h1").textContent="Northern rockfish · Selectivity";
+    $("app").querySelector(".mast p").textContent="GOA · "+year+" projections using reconstructed 2026 inputs";
+    $("numbers").innerHTML=d.rows.map((r,i)=>`<div><span>${labels[i]} · ABC</span><strong>${n(r.ABC_t,0)} t</strong><span>${signed(r.ABC_t-reported,0)} t vs reported</span></div>`).join("");
+    $("controls").innerHTML='<button type="button">← Reported totals</button><button type="button">Eight-factor sensitivity</button>';
+    $("controls").firstChild.onclick=()=>{selection="age";bio=false;render();};
+    $("controls").lastChild.onclick=()=>{selection="age";render();};
+    $("context").innerHTML=`<h3>Where selection applies</h3><p><b>Age-specific</b> uses the fishery curve for F40% and projections.<br><b>Uniform</b> sets selection to one at every age for both.<br><b>Mixed</b> calculates F40% with the fishery curve, then applies uniform selection to catches and survival.</p><p>Reported ${year} ABC is ${n(reported,0)} t. The mixed run is closest. The authors’ production files remain unverified.</p>`;
+    $("units").textContent="Change from age-specific selection";
+    $("legend").textContent="Values at right are in original units";
+    $("insight").textContent=year===2027?
+      "All three runs take 1,326 t in 2027. Uniform and mixed therefore have the same spawning biomass despite different ABC limits.":
+      "Each run takes its ABC in 2028 after a common 1,326 t catch in 2027. The mixed run retains the higher F40% and applies it to every age.";
+    $("note").textContent="ADMB diagnostic runs · Constant recruitment · The eight-factor analysis uses rounded reference rates.";
+    currentTitle="Northern rockfish · "+year+" selectivity experiments";
+    currentFile="northern-selectivity-"+year;
+    currentSVG=exportFigure(d.full,currentTitle,"F40%, female SSB and ABC relative to the age-specific run","Reconstructed ADMB inputs · Values at right are in original units.");
+    $("img").src=imgURI(narrow.matches?d.small:d.full);
+    $("img").alt=currentTitle+". Uniform F40% is 0.04024. Age-specific and mixed F40% are 0.06211.";
+    currentCSV=d.rows.map((r,i)=>({...r,reference_selection:i===1?"uniform":"age-specific",projection_selection:i===0?"age-specific":"uniform",reported_ABC_t:reported,ABC_gap_t:r.ABC_t-reported}));
+    table(["Experiment","F40%","Female SSB (t)","ABC (t)","Catch (t)","Applied F"],d.rows.map((r,i)=>[labels[i],n(r.F40,7),n(r.SSB_t,1),n(r.ABC_t,2),n(r.catch_t,2),n(r.applied_F,7)]));
+  }
+  let selection=allowed(["age","uniform","experiments"],"selection");
   function factorPanel(key,a,b){
+    if(key==="nork" && selection==="experiments") return northernPanel(b);
     const northern=key==="nork", uniform=northern && selection==="uniform";
     const method=uniform?"Uniform diagnostic":northern?"Age-specific selection":"Aligned age projection";
     const fileKey=northern?key+"-"+selection:key;
@@ -536,7 +568,7 @@
           option.onclick=()=>{selection=value;render();$("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});};
           choice.append(option);
         }
-        $("controls").append(choice);
+        $("controls").append(choice,experimentButton());
       }
       const grid=document.createElement("button");
       grid.textContent="256 input combinations ↓ CSV";
@@ -608,6 +640,7 @@
     $("controls").innerHTML = "<h2>"+label+"</h2>";
     if(extra){
       if(bio) return factorPanel(extra,a,b);
+      if(extra==="nork") $("controls").append(experimentButton());
       const button=document.createElement("button");
       button.textContent=extra==="yfs"?"Model contributions":"Eight-factor sensitivity";
       button.onclick=()=>{bio=true;render();};

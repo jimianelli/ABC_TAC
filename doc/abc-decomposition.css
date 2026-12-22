@@ -207,3 +207,9 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
 #abc-app .rock-choice button { white-space: normal; padding: 10px; line-height: 1.4; }
 #abc-app .rock-choice strong { display: block; font-size: 1.3em; }
 #abc-app .plot-toolbar:has(.rock-choice) { flex-wrap: wrap; }
+#abc-app #abc-controls:has(h2), #abc-app .plot-toolbar:has(#abc-controls h2) { flex-wrap:wrap; }
+#abc-app .totals:has(> div:nth-child(2)):has(> div:nth-child(3):last-child) {grid-template-columns:repeat(3,1fr)}
+@media(max-width:600px){
+  #abc-app .totals:has(> div:nth-child(2)):has(> div:nth-child(3):last-child) {grid-template-columns:1fr}
+  #abc-app .totals:has(> div:nth-child(2)):has(> div:nth-child(3):last-child) div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+}

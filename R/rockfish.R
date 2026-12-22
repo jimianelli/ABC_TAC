@@ -117,3 +117,36 @@ stock_factors <- function(key,path) {
            ifelse(bitwAnd(0:255,b)>0,2026,2024)),labels[1:8])),grid))
   })
 }
+
+northern_experiments <- function(path) {
+  x <- read.csv(path)
+  stopifnot(nrow(x)==6, all(x$SSB_t>0), all(x$ABC_t>0),
+            all(x$catch_t==ifelse(x$year==2027,1326,x$ABC_t)))
+  map(set_names(c("first","second")), function(period) {
+    d <- filter(x,year==if(period=="first") 2027 else 2028)
+    stopifnot(identical(d$case,c("age","uniform","mixed")),
+              d$F40[1]==d$F40[3], d$F40[2]<d$F40[1])
+    labels <- c("Age-specific","Uniform","Mixed")
+    chart <- function(small){
+      z <- d |> select(case,F40,SSB_t,ABC_t) |>
+        pivot_longer(-case) |> group_by(name) |>
+        mutate(pct=100*(value/first(value)-1),
+               metric=factor(name,levels=c("F40","SSB_t","ABC_t"),
+                             labels=c("F40% per year","Female SSB (t)","ABC (t)")),
+               display=ifelse(name=="F40",sprintf("%.5f",value),scales::comma(value,accuracy=0.1)),
+               treatment=factor(case,levels=rev(d$case),labels=rev(labels))) |> ungroup()
+      p <- ggplot(z,aes(y=treatment,colour=case)) +
+        geom_vline(xintercept=0,colour="#9BADB6") +
+        geom_segment(aes(x=0,xend=pct,yend=treatment),linewidth=1.2) +
+        geom_point(aes(x=pct),size=3) +
+        geom_text(aes(x=if(small) 38 else 27,label=display),hjust=1,fontface="bold",size=4) +
+        facet_wrap(~metric,ncol=1) + scale_colour_manual(values=c(age=abc_ink,uniform=abc_down,mixed=abc_up)) +
+        scale_x_continuous(limits=c(-39,if(small) 40 else 29),breaks=c(-30,-20,-10,0,10),
+                           labels=function(v) paste0(v,"%")) +
+        labs(x="Change from age-specific selection",y=NULL) + abc_theme() +
+        theme(legend.position="none",strip.text=element_text(face="bold",colour=abc_ink))
+      abc_svg(p,if(small) 5.2 else 8.6,5.4)
+    }
+    list(rows=d,full=chart(FALSE),small=chart(TRUE))
+  })
+}

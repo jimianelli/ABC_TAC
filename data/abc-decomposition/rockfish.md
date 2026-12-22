@@ -21,3 +21,11 @@ For POP use the gamma curve from Table 9.16 and [model code](https://github.com/
 The 2026 selectivity switch carries the published F adjustment (reported rate less SPR-derived rate for the complete updated schedule). This preserves SPR responses for mixed inputs. The uniform scenario uses the same reference calculation and changes catch and survival selectivity to one only when the new selection input is active. It leaves the historical alignment and the older projection unchanged. It tests a possible explanation for the published catches. The authors’ final decks remain unavailable. Recalculating SPR with uniform selection would answer a different question.
 
 Run `Rscript tests/check-rockfish.R` to check every update order. Yellowfin sole uses the ordered model comparisons documented in the app. It has no mixed-input runs.
+
+## Three Northern rockfish projection experiments
+
+The comparison uses independent ADMB runs with reconstructed 2026 inputs and unrounded calculated rates. The eight-factor view above retains the published rate adjustment. Its uniform switch corresponds to the mixed experiment here.
+
+Use the [afscassess projection source](https://github.com/BenWilliams-NOAA/afscassess/tree/5e55788deb48cd7570418cf40c7ad8c2ef6bdef6). The local build traced selectivity, replaced value(square(rnorms(i,j))) with direct multiplication for compatibility and returned zero on successful completion. Run the age-specific deck, then replace both selectivity vectors with ones for the uniform run. For mixed, use the age-specific deck and assign sel_F(1,1) and sel_M(1,1) to one immediately after compute_spr_rates(). Hold catch at 1,326 t in 2027 and take ABC in 2028. The mixed case tests a possible explanation for the published ABC. The production decks remain unavailable.
+
+Run `python3 scripts/extract_northern.py PATH_TO_RUNS` with two.log, nork.dat and bigfile.out in each of age/, uniform/ and mixed/. The CSV preserves female spawning biomass and distinguishes applied F and catch from F40% and ABC.
