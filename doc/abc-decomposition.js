@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa, cod, east, refits } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa, cod, east, refits, bins } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -287,7 +287,7 @@
   let breakdown = q.get("breakdown") !== "0";
   let period = allowed(["first","second","adjacent","feb"],"period");
   const goaAge = {...ageTypes, maturity:["Maturity","Proportion mature","maturity","fraction",3]};
-  let panel = allowed(["waterfall","impact","ramp","ages","swap","refit"],"panel");
+  let panel = allowed(["waterfall","impact","ramp","ages","swap","refit","bins"],"panel");
   const codAge={...ageTypes,sel:["Selectivity","Fleet-weighted selectivity","sel","relative",4],spawn:["Mature weight","Mature female weight per population fish (kg)","spawn","kg",5],M:["Natural mortality","Natural mortality per year","M","per year",4]};
   let measure = allowed(Object.keys({...goaAge,...codAge}),"measure");
   const isCod = () => stock==="Pacific cod";
@@ -304,6 +304,45 @@
     if (e.target.dataset.panel) { panel=e.target.dataset.panel; render(); }
   };
   let fit=allowed(["base","both"],"fit");
+  let base=allowed(["November","February"],"base");
+  const binKeys=["length_cm","weight_kg","N_million","change"];
+  let metric=allowed(binKeys,"metric");
+  function binPanel(){
+    const d=bins[base], a=d.rows[0], b=d.rows[11], idx=binKeys.indexOf(metric);
+    const names=["Length (cm)","Weight (kg)","Numbers (million fish)","Change in numbers (%)"];
+    const plot=d.charts[idx];
+    $("app").querySelector(".mast h1").textContent="GOA Pacific cod · Length bins";
+    $("app").querySelector(".mast p").textContent=base+" 2026 data held fixed · February → November bins · Full SS3 refits";
+    $("numbers").innerHTML=[["Growth K",a.K,b.K,4],["Baseline M",a.M,b.M,4],["2027 ABC (t)",a.ABC2027,b.ABC2027,1]].map(([label,x,y,p])=>
+      `<div><span>${label}</span><strong style="font-size:clamp(15px,1.5vw,22px)">${n(x,p)} → ${n(y,p)}</strong><span>${signed(y-x,p)} · ${signed(100*(y/x-1),1)}%</span></div>`).join("");
+    $("controls").innerHTML="";
+    for(const [label,choices,value,update] of [
+      ["Assessment data",["November","February"],base,v=>base=v],
+      ["Age measure",binKeys,metric,v=>metric=v]]){
+      const s=document.createElement("select");
+      s.setAttribute("aria-label",label);
+      choices.forEach((v,i)=>s.add(new Option(choices===binKeys?names[i]:v+" data",v)));
+      s.value=value;
+      s.onchange=e=>{e.stopPropagation();update(s.value);render();};
+      $("controls").append(s);
+    }
+    $("units").textContent=names[idx];
+    $("legend").innerHTML=idx===3?'<i class="pos"></i>Increase <i class="neg"></i>Decrease':'<i class="old"></i>February bins <i class="pos"></i>November bins';
+    $("context").innerHTML="<h3>Why M changed</h3><p>November redefined length ranges for 857 historical age samples. For example, SS3 treated one sample as 23.5 cm in February and 24.5–28.5 cm in November. The same age counts now inform growth and survival over a wider range.</p><p>Switch the assessment data to repeat the bin change on either base. Averaging both comparisons attributes 87% of the rise in estimated M and 24.6% (+2,394 t) of the 2027 ABC increase to bin treatment.</p>";
+    const x=d.rows[4],y=d.rows[15];
+    $("insight").textContent=`Age 4 · 2023 cohort with ${base} data. Weight rises from ${n(x.weight_kg,3)} to ${n(y.weight_kg,3)} kg while abundance falls from ${n(x.N_million,2)} to ${n(y.N_million,2)} million fish.`;
+    $("note").textContent="January 2027 forecasts · 10+ includes older fish. M is estimated freely here. The M refit tab instead constrains mortality.";
+    currentTitle="GOA cod · "+base+" data · "+names[idx];
+    currentSVG=exportFigure(plot.full,currentTitle,"2027 · "+$("legend").innerText,"SS3 Model 24.0 · February versus November 2026 length bins");
+    $("img").src=imgURI(narrow.matches?plot.small:plot.full);
+    $("img").alt=currentTitle+" by age under February and November length bins";
+    currentFile="goa-cod-2027-bins-"+base+"-"+metric;
+    currentCSV=d.rows.map(r=>({...r,age:r.age===10?"10+":r.age,year:2027,change_N_pct:100*(r.N_million/d.rows[r.age].N_million-1)}));
+    table(["Age","Feb cm","Nov cm","Feb kg","Nov kg","Feb millions","Nov millions","Δ N (%)"],currentCSV.slice(11).map((r,i)=>{
+      const o=currentCSV[i];
+      return [r.age,n(o.length_cm),n(r.length_cm),n(o.weight_kg,4),n(r.weight_kg,4),n(o.N_million,3),n(r.N_million,3),signed(r.change_N_pct,1)];
+    }));
+  }
   function refitPanel(){
     const d=refits[period], original=d.rows[0], fixed=d.rows[fit==="base"?1:2];
     const year=fixed.year, loss=-fixed.change_t, swap=d.swap, extra=loss-swap;
@@ -339,12 +378,15 @@
   function goaPanel(g,k) {
     const canRefit=isCod() && !isEast();
     $("goanav").querySelector('[data-panel="refit"]').hidden=!canRefit;
+    $("goanav").querySelector('[data-panel="bins"]').hidden=!febMode();
+    if(panel==="bins" && !febMode()) panel="waterfall";
     if(!canRefit && panel==="refit") panel="waterfall";
     const a=g.runs[0], b=g.runs.at(-1), swap=panel==="swap";
     $("goanav").hidden=false;
     $("goanav").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",el.dataset.panel===panel));
     $("app").querySelector(".eyebrow").textContent=gulfTitle()+(febMode()?" / 2027 ABC · February vs November 2026":" / 2024 & 2026 assessments");
     $("mix").hidden=!swap; $("chart").hidden=swap;
+    if(panel==="bins") return binPanel();
     if(panel==="refit") return refitPanel();
     if(swap){
       const r=g.runs[mask], delta=r.ABC-a.ABC;
@@ -551,7 +593,7 @@
     if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.dataset.chart) $("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if (active?.id === "abc-age") $("age").focus({preventScroll:true});
-    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure,fit});
+    const params = new URLSearchParams({view, case:id, chart, age, mask, region, area, stock, period, breakdown:Number(breakdown), bio:Number(bio),panel,measure,fit,base,metric});
     try { history.replaceState(null, "", "#" + params); } catch { /* Some local viewers restrict file history. */ }
   }
   function save(text, name, type) {

@@ -29,6 +29,8 @@ bundle <- list(cases = imap(runs, abc_case_data, all_cases = runs), regions = ab
 bundle$east <- goa_views("../data/abc-decomposition/ebs-cod.csv",cod=TRUE)
 bundle$cod <- goa_views("../data/abc-decomposition/goa-cod.csv",cod=TRUE)
 source("../R/cod_refit.R")
+source("../R/cod_bins.R")
+bundle$bins <- cod_bins("../data/abc-decomposition/feb/bins.csv")
 bundle$refits <- cod_refits("../data/abc-decomposition/refit",bundle$cod)
 same <- goa_views("../data/abc-decomposition/feb/goa-cod.csv",cod=TRUE)
 bundle$cod$feb <- same$first
@@ -103,7 +105,7 @@ summary_gt <- summary_data |>
       <div id="abc-goanav" class="buttons" hidden>
         <button data-panel="waterfall">Waterfall</button><button data-panel="impact">Contributions</button>
         <button data-panel="ramp">Ramp &amp; B40%</button><button data-panel="ages">By age</button>
-        <button data-panel="swap">Swap inputs</button><button data-panel="refit" hidden>M refit</button>
+        <button data-panel="swap">Swap inputs</button><button data-panel="refit" hidden>M refit</button><button data-panel="bins" hidden>Length bins</button>
       </div>
       <div id="abc-mix" hidden>
         <div class="mix-top"><h2>Choose the 2026 inputs</h2>
@@ -153,6 +155,9 @@ summary_gt <- summary_data |>
       <h3>GOA Pacific cod · February versus November 2026</h3>
       <p>The <a href="https://meetings.npfmc.org/CommentReview/DownloadFile?fileName=C1+GOA+Pcod+Assessment.pdf&amp;p=f00593eb-12f5-458c-842e-a5cdd45306bb.pdf">February assessment</a> used the <a href="https://afsc-assessments.github.io/goapcod/2025_Assessment/January_Model/model_files/M24.0_SS3_files.zip">January Model 24.0 archive</a>. Its second forecast and the November assessment’s first forecast both target 2027. February supplied the 41,520 t ABC for 2026. Both replays start in January 2026 and use 41,520 t of removals, so the catch contribution is zero. February’s starting numbers are projected and November’s are fitted. The age profiles show January 2027.</p>
       <p>For this comparison, the November refit fixes baseline M at February’s 0.495437730202. The second option also fixes 2014–16 M at 0.838600197257. The projection-only swap uses February’s projection and benchmark M. The refit re-estimates the population and recalculates benchmarks. The difference between the two experiments includes both responses. The other comparison periods retain the 2024 constraints.</p>
+      <h3>GOA Pacific cod · length bins</h3>
+      <p>Select 2027 ABC · Feb vs Nov 2026, then Length bins. Four Model 24.0 fits cross each assessment with both conditional age-at-length treatments. February used population indices (method 1) with equal endpoints. November used lengths (method 3) spanning five 1 cm bins. Each comparison re-estimates growth, mortality and abundance together. All four maximum gradients were below 0.00001 with positive definite Hessians.</p>
+      <p>Changing bins adds 1,417 t on February data and 3,371 t on November data. Their average divides the interaction equally. New 2025 ages also raised estimated M by 0.00379 when added to November inputs. These sensitivities describe model estimates. The paired runs give about 1.6% mean annual female spawning biomass change over 1977–2025. The chapter reports under 0.5% and the reason for the difference remains unresolved.</p>
       <h3>GOA Pacific cod · full M refits</h3>
       <p>The M refit panel uses the original 2026 fit as the reference for both experiments. The first fixes baseline mortality at the 2024 estimate and estimates the 2014–16 exception. The second fixes that exception as well. Both retain 2026 inputs and re-estimate every remaining free parameter. Maximum gradients were below 0.00001 and both Hessians were positive definite. SS3 warned about a time block ending in 2026. The output mortality schedules were checked through 2028.</p>
       <p>The Sankey divides the total reduction into the direct projection swap and the additional difference after refitting. This accounting depends on the order of the comparison. The second part includes changes to fitted numbers, other parameters and recalculated benchmarks. The two parts overlap with the eight-factor attribution and must not be added to it.</p>

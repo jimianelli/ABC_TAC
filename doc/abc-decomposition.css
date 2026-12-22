@@ -180,3 +180,13 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
 #abc-app #abc-goanav {display:flex; flex-wrap:wrap; gap:4px; margin:15px 0; justify-content:start}
 #abc-app #abc-goanav button {border-radius:6px}
 #abc-app #goa-age {margin-left:8px}
+
+#abc-app:has(#abc-goanav:not([hidden]) [data-panel="bins"][aria-pressed="true"]) .totals {
+  grid-template-columns: 1fr 1fr 1.3fr;
+}
+@media (max-width: 720px) {
+  #abc-app:has(#abc-goanav:not([hidden]) [data-panel="bins"][aria-pressed="true"]) .totals {
+    grid-template-columns: 1fr 1fr;
+  }
+  #abc-app .totals div:nth-child(3):last-child { grid-column: 1/-1; text-align: left; }
+}
