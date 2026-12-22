@@ -40,6 +40,9 @@ const fs=require("node:fs");
       assert(p.url().includes("selection=uniform"));
       assert.notEqual(before,await p.locator("#abc-img").getAttribute("src"));
       await p.reload();
+      await p.locator("#abc-img").evaluate(i=>i.decode());
+      await p.evaluate(()=>document.fonts.ready.then(()=>true));
+      await p.waitForTimeout(600); // Allow mobile scroll restoration after reload.
       assert.equal(await choices.last().getAttribute("aria-pressed"),"true");
       await download("#abc-controls > button:last-child",256);
       await download("#abc-csv",9);
