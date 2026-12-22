@@ -22,6 +22,15 @@ const fs=require("node:fs");
      for(const v of (period==="first"?["4229.16","3120.89","4765.97"]:["4100.33","3086.49","4713.43"])) assert.ok(body.includes(v));
     }else assert.match(body,/<svg/);
    }
+   await p.getByText("Historical inputs",{exact:true}).click();
+   assert.equal(await p.locator("#abc-hrows tr").count(),5);
+   await p.selectOption("#abc-hf","BSAI");
+   assert.equal(await p.locator("#abc-hrows tr").count(),12);
+   await p.selectOption("#abc-hf","");
+   assert.equal(await p.locator("#abc-hrows polyline").count(),50);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   const [historyCSV]=await Promise.all([p.waitForEvent("download"),p.click("#abc-hcsv")]);
+   assert.equal(fs.readFileSync(await historyCSV.path(),"utf8").trim().split("\n").length,32);
    await p.click("#abc-controls button:last-child");
    await p.getByText("Compare 3 selectivity experiments",{exact:true}).click();
    assert.ok(p.url().includes("selection=experiments"));

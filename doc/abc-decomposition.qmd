@@ -32,6 +32,7 @@ source("../R/cod_refit.R")
 source("../R/cod_bins.R")
 bundle$bins <- cod_bins("../data/abc-decomposition/feb/bins.csv")
 source("../R/rockfish.R")
+bundle$archive <- read.csv("../data/abc-decomposition/spm-history.csv", colClasses="character")
 bundle$northern <- northern_experiments("../data/abc-decomposition/northern-experiments.csv")
 bundle$factors <- map(set_names(c("pop","nork","norkUniform","yfs")),stock_factors,path="../data/abc-decomposition")
 bundle$refits <- cod_refits("../data/abc-decomposition/refit",bundle$cod)
@@ -138,6 +139,16 @@ summary_gt <- summary_data |>
       </div>
     </section>
   </div>
+  <details class="wrap" id="abc-history">
+    <summary>Historical selectivity by FMP and stock · SPM and NOAA inputs</summary>
+    <p>Each row links to a projection input. Lines show raw selectivity from youngest to oldest modeled age for each sex and fishery, scaled to the file maximum. A horizontal line indicates constant selection.</p>
+    <p>All five GOA Northern rockfish inputs vary by age. The SPM tier3_2021 folder contains Northern rockfish, but its <a href="https://github.com/afsc-assessments/spmR/blob/72f18f47b027e85d677a2241cdc39f94671c9725/examples/tier3_2021/spp_catch.dat#L11">run list</a> names four other stocks. These files document inputs only. They cannot establish which curve the 2026 executable applied.</p>
+    <label>FMP <select id="abc-hf"><option value="">Both</option><option>GOA</option><option>BSAI</option></select></label>
+    <label>Stock <select id="abc-hs"></select></label>
+    <button type="button" id="abc-hcsv">Download filtered CSV</button>
+    <p id="abc-hcount" aria-live="polite"></p>
+    <div class="scroll-table"><table><thead><tr><th>FMP</th><th>Stock</th><th>Input file</th><th>Selectivity</th><th>Min – max</th><th>Ages</th><th>Sexes</th><th>Fisheries</th><th>ABC SPR</th></tr></thead><tbody id="abc-hrows"></tbody></table></div>
+  </details>
   <div class="wrap foot"><span id="abc-note"></span><button type="button" id="abc-about" aria-haspopup="dialog">Sources and assumptions</button></div>
 
   <dialog id="abc-full" aria-labelledby="abc-zoom-title">

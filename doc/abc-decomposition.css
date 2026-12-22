@@ -213,3 +213,10 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
   #abc-app .totals:has(> div:nth-child(2)):has(> div:nth-child(3):last-child) {grid-template-columns:1fr}
   #abc-app .totals:has(> div:nth-child(2)):has(> div:nth-child(3):last-child) div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 }
+#abc-history {padding:1rem; margin-block:1rem; background:#f2f7f8; border-radius:10px; min-width:0}
+#abc-history summary {font-weight:700; cursor:pointer; color:#155470}
+#abc-history label {display:inline-block; margin:0 1em .6em 0}
+#abc-history select {width:auto;max-width:100%}
+#abc-history .scroll-table {overflow:auto;max-height:32rem}
+#abc-history td {white-space:nowrap;padding:.3rem .55rem}
+#abc-history th {position:sticky;top:0;background:#e3edf0;color:#173e50}

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa, cod, east, refits, bins, factors, northern } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa, cod, east, refits, bins, factors, northern, archive } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -510,6 +510,29 @@
   }
 
   let bio = q.get("bio")==="1";
+  function historyRows(){
+    const rows=archive.filter(r=>(!$("hf").value||r.fmp===$("hf").value)&&(!$("hs").value||r.stock===$("hs").value));
+    const sum=key=>rows.reduce((a,r)=>a+Number(r[key]),0);
+    $("hcount").textContent=rows.length+" files · "+sum("curves")+" selectivity curves · "+sum("constant")+" constant across ages";
+    $("hcsv").onclick=()=>csv(rows,"historical-selectivity");
+    $("hrows").innerHTML=rows.map(r=>{
+      const v=r.schedules.split(" ").map(Number), m=Number(r.ages);
+      const paths=Array.from({length:Number(r.curves)},(_,j)=>{
+        const pts=v.slice(j*m,(j+1)*m).map((x,i)=>[2+92*i/(m-1),32-30*x/Number(r.maximum)].join(",")).join(" ");
+        return '<polyline fill="none" stroke="'+["#146684","#ca541f","#673797","#26814d"][j]+'" stroke-width="1.7" points="'+pts+'"/>';
+      });
+      return `<tr><td>${r.fmp}</td><td>${r.stock}</td><td><a href="${r.source}" target="_blank" rel="noopener">${r.archive}</a></td><td><svg width="96" height="34" role="img" aria-label="${r.constant} of ${r.curves} constant">${paths.join("")}</svg></td><td>${r.minimum} – ${r.maximum}</td><td>${m}</td><td>${r.sexes}</td><td>${r.gears}</td><td>${100*r.ABC_SPR}%</td></tr>`;
+    }).join("");
+  }
+  function historyStocks(selected){
+    const stocks=[...new Set(archive.filter(r=>!$("hf").value||r.fmp===$("hf").value).map(r=>r.stock))].sort();
+    $("hs").replaceChildren(new Option("All stocks",""),...stocks.map(x=>new Option(x,x)));
+    if(stocks.includes(selected)) $("hs").value=selected;
+    historyRows();
+  }
+  $("hf").onchange=()=>historyStocks("");
+  $("hs").onchange=historyRows;
+  historyStocks("Northern rockfish");
   function experimentButton(){
     const button=document.createElement("button");
     button.textContent="Compare 3 selectivity experiments";
@@ -526,6 +549,15 @@
     $("controls").innerHTML='<button type="button">← Reported totals</button><button type="button">Eight-factor sensitivity</button>';
     $("controls").firstChild.onclick=()=>{selection="age";bio=false;render();};
     $("controls").lastChild.onclick=()=>{selection="age";render();};
+    const historyButton=document.createElement("button");
+    historyButton.textContent="Historical inputs";
+    historyButton.onclick=()=>{
+      $("hf").value="GOA";
+      historyStocks("Northern rockfish");
+      $("history").open=true;
+      $("history").scrollIntoView();
+    };
+    $("controls").prepend(historyButton);
     $("context").innerHTML=`<h3>Where selection applies</h3><p><b>Age-specific</b> uses the fishery curve for F40% and projections.<br><b>Uniform</b> sets selection to one at every age for both.<br><b>Mixed</b> calculates F40% with the fishery curve, then applies uniform selection to catches and survival.</p><p>Reported ${year} ABC is ${n(reported,0)} t. The mixed run is closest. The authors’ production files remain unverified.</p>`;
     $("units").textContent="Change from age-specific selection";
     $("legend").textContent="Values at right are in original units";
