@@ -1,5 +1,5 @@
 ---
-title: "How pollock ABC changed"
+title: "ABC changes between assessments"
 lang: en
 lightbox: true
 page-layout: full
@@ -70,9 +70,9 @@ summary_gt <- summary_data |>
   <header class="mast">
     <div class="wrap">
       <div>
-        <div class="eyebrow">Eastern Bering Sea pollock <span> / </span> 2024 &amp; 2026 assessments</div>
-        <h1>How pollock ABC changed</h1>
-        <p>Explore the change in maximum acceptable biological catch.</p>
+        <div class="eyebrow">Alaska groundfish <span> / </span> 2024 &amp; 2026 assessments</div>
+        <h1>ABC changes between assessments</h1>
+        <p>Compare the factors behind changes in acceptable biological catch.</p>
       </div>
       <svg viewBox="0 0 360 110" class="pollock" fill="none" aria-hidden="true" stroke="currentColor" stroke-linejoin="round">
         <path d="M8 57 Q49 31 102 28 Q170 21 236 36 Q284 47 310 44 L348 29 Q343 49 352 71 L308 55 Q264 56 226 66 Q137 93 65 80 Q30 75 14 64 L24 61 Z"/>
@@ -87,11 +87,12 @@ summary_gt <- summary_data |>
   </header>
   <nav class="view-nav" aria-label="Explore ABC changes">
     <div class="wrap" id="abc-views">
-      <button type="button" data-view="drivers" aria-pressed="true">EBS pollock breakdown</button>
-      <button type="button" data-view="species" aria-pressed="false">By region &amp; species</button>
-      <button type="button" data-view="age" aria-pressed="false">EBS by age</button>
-      <button type="button" data-view="inputs" aria-pressed="false">EBS swaps</button>
+      <button type="button" data-view="species" aria-pressed="true">ABC by stock</button>
+      <button type="button" data-view="drivers" aria-pressed="false">EBS pollock factors</button>
+      <button type="button" data-view="age" aria-pressed="false">EBS pollock by age</button>
+      <button type="button" data-view="inputs" aria-pressed="false">EBS pollock swaps</button>
       <button type="button" data-view="stocks" aria-pressed="false">Regional totals</button>
+      <button type="button" data-view="timing" aria-pressed="false">Tier 3 timing</button>
     </div>
   </nav>
   <noscript>This explorer needs JavaScript to switch comparisons. Open the source in R to reproduce the results.</noscript>
@@ -100,7 +101,7 @@ summary_gt <- summary_data |>
       <div id="abc-filter" hidden>
         <label>Region<select id="abc-area"><option value="goa">Gulf of Alaska</option><option value="bsai">Bering Sea &amp; Aleutian Islands</option></select></label>
         <label>Species or stock<select id="abc-stock"></select></label>
-        <label>Comparison<select id="abc-period"><option value="first">2025 → 2027 · first year</option><option value="second">2026 → 2028 · second year</option><option value="adjacent">2026 → 2027 · adjacent</option></select></label>
+        <label>Forecast years<select id="abc-period"><option value="first">First year · 2025 → 2027</option><option value="second">Second year · 2026 → 2028</option><option value="adjacent">Adjacent · 2026 → 2027</option></select></label>
       </div>
       <h2 id="abc-case-title">Compare fishing years</h2>
       <div id="abc-options" role="group" aria-labelledby="abc-case-title"></div>
@@ -191,6 +192,8 @@ summary_gt <- summary_data |>
   <dialog id="abc-info" aria-labelledby="abc-info-heading">
     <div class="dialog-title"><h2 id="abc-info-heading">Methods &amp; data</h2><form method="dialog"><button aria-label="Close methods">✕</button></form></div>
     <div class="methods">
+      <h3>Greenland turbot · matched ramp projections</h3>
+      <p>The <a href="https://github.com/afsc-assessments/spmR/blob/72f18f47b027e85d677a2241cdc39f94671c9725/examples/gt_2026/ForProjections.dat#L10">2026 inputs</a> specify January. The <a href="https://github.com/afsc-assessments/spmR/blob/72f18f47b027e85d677a2241cdc39f94671c9725/inst/admb/spm.tpl#L422">projection code</a> converts month 1 to zero elapsed time. Both rules therefore apply the same ramp. Only fishing mortality in the ramp check changes between runs. All 105,000 output rows match. Alternative 2 uses catches of 193.28, 378 and 378 t in 2026–28. Its maximum ABCs fall 0.52 and 1.80 t below the published limits. The staged example uses proxy population weights and has unresolved history labels.</p>
       <h3>Reported limits by stock</h3>
       <p>For each region and stock, subtract ABC from OFL in each year. The waterfall adds the change in OFL and subtracts the change in this gap. These steps describe the published numbers. A change in the gap alone cannot establish a management decision or a biological cause.</p>
       <h3>Eastern Bering Sea Pacific cod</h3>

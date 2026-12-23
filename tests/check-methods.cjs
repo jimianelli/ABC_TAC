@@ -29,8 +29,9 @@ const fs=require("node:fs");
     }
     await p.click("#abc-evidence summary");
     assert.match(await p.innerText("#abc-rates"),/0.0621718/);
-    await p.selectOption("#abc-period","second");
+    assert.ok(await p.locator("#abc-period").isHidden());
     await p.getByText("Inferred F40%",{exact:true}).click();
+    await p.selectOption("#abc-period","second");
     assert.match(await p.innerText("#abc-numbers"),/4,718.3/);
     await p.getByText("Compare 3 selectivity experiments",{exact:true}).click();
     await p.getByText("ADMB vs projak",{exact:true}).click();

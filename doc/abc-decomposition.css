@@ -236,3 +236,5 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
 #abc-evidence summary {color:#155470;font-weight:700;cursor:pointer}
 #abc-rates {font-variant-numeric:tabular-nums;color:#155470}
 #abc-app .plot-toolbar:has(#abc-controls > button:nth-child(4)), #abc-controls {flex-wrap:wrap}
+#abc-app #abc-filter.cross-stock {display:none}
+#abc-app #abc-filter.cross-stock ~ .context :is(h3,p), #abc-app #abc-filter ~ .context h3:last-of-type + p {display:block}

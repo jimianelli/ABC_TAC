@@ -11,7 +11,18 @@ const fs=require("node:fs");
    p.setDefaultTimeout(8000);
    const errors=[];
    p.on("pageerror",e=>errors.push(e.message));
+   await p.goto(url);
+   assert.ok((await p.locator(".mast h1").textContent()).includes("GOA pollock"));
+   assert.ok(await p.locator("#abc-stock").isVisible());
+   await p.selectOption("#abc-area","bsai");
+   assert.ok((await p.locator(".mast h1").textContent()).includes("EBS Pacific cod"));
+   await p.selectOption("#abc-stock","Greenland turbot");
+   assert.ok((await p.locator("#abc-context").textContent()).includes("Verified ramp timing"));
+   await p.click('[data-view="timing"]');
+   assert.ok(await p.locator("#abc-filter").isHidden());
+   assert.ok((await p.locator("#abc-context").textContent()).includes("950.20"));
    await p.goto(url+"#view=species&area=goa&stock=Pacific+ocean+perch&period=first&selection=compare");
+   await p.reload();
    for(const [mode,count,expected] of [["compare",6,"36298.18"],["timing",28,"0.091004"]]){
     if(mode==="timing") await p.getByText("Tier 3 ramp",{exact:true}).click();
     await p.locator("#abc-img").evaluate(i=>i.decode());
@@ -25,8 +36,8 @@ const fs=require("node:fs");
    await p.reload();
    assert.equal(await p.locator("#abc-values tbody tr").count(),28);
    for(const stock of ["Pacific ocean perch","Dusky rockfish","Northern rockfish"]){
-    await p.selectOption("#abc-stock",stock);
     await p.locator("#abc-controls button").first().click();
+    await p.selectOption("#abc-stock",stock);
     await p.getByText("Compare three rockfish",{exact:true}).click();
     assert.equal(await p.locator("#abc-values tbody tr").count(),6);
    }
@@ -34,10 +45,10 @@ const fs=require("node:fs");
    await p.goto(url+"#view=species&area=goa&stock=Pollock&period=first&selection=five");
    await p.reload();
    for(const stock of ["Pollock","Pacific cod","Northern rockfish","Dusky rockfish","Pacific ocean perch"]){
-    await p.selectOption("#abc-stock",stock);
     assert.equal(await p.locator("#abc-values tbody tr").count(),14);
     await p.locator("#abc-controls button").first().click();
-    await p.getByText("Compare seven stocks",{exact:true}).click();
+    await p.selectOption("#abc-stock",stock);
+    await p.click('[data-view="timing"]');
    }
    for(const stock of ["Pacific+cod","Greenland+turbot"]){
     await p.goto(url+"#view=species&area=bsai&stock="+stock+"&period=first&selection=seven");

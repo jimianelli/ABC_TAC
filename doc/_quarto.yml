@@ -23,7 +23,7 @@ website:
       - href: time-series.qmd
         text: TAC, ABC & OFL
       - href: abc-decomposition.qmd
-        text: ABC changes
+        text: ABC factors
       - href: stoplight_criteria_framework.qmd
         text: Stoplight Framework
       - href: rovellini-goa-oy-cap.qmd

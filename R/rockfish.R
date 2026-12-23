@@ -272,6 +272,12 @@ rockfish_comparison <- function(path) {
   bs <- read.csv(file.path(path,"../ramp/bsai.csv"))
   stopifnot(nrow(bs)==4,all(bs$SSB_t<bs$B40_t),all(bs$timing_delta_t==0))
   bs$rate <- c(east[c("firstF_ABC","secondF_ABC")],.14,.13)
+  gt <- read.csv(file.path(path,"../ramp/gt2026/matched.csv"))
+  stopifnot(nrow(gt)==2,all(gt$Year==years),all(gt$draws==1000),
+            all(gt$published==bs$model_max_t[3:4]),all(gt$catch==378),
+            all(gt$max_abs_change==0),all(gt$through==gt$natural_only),
+            all(abs(gt$through-gt$published)<2))
+  bs$timing_delta_t[3:4] <- gt$natural_only-gt$through
   seven <- function(updated) {
     rule <- if(updated) "natural_only_updated_history" else "natural_only_fixed_history"
     x <- filter(advice,case %in% c("through_spawn","both"))
@@ -290,7 +296,8 @@ rockfish_comparison <- function(path) {
       transmute(bs, stock,year,through_spawn=rate,natural_only=rate,
                 reported_t=model_max_t,delta_t=timing_delta_t,
                 trigger_spawn_t=SSB_t,trigger_natural_t=SSB_t,B40_t,
-                bsai_council_t=council_t,timing_basis)
+                bsai_council_t=council_t,timing_basis,
+                matched_spawn_t=c(NA,NA,gt$through),matched_natural_t=c(NA,NA,gt$natural_only))
     ) |>
       mutate(change_pct=100*(natural_only/through_spawn-1),
              pollock_history=if(updated) "Updated catch" else "Fixed catch")
@@ -308,6 +315,6 @@ rockfish_comparison <- function(path) {
     }
     list(rows=z,full=chart(FALSE),small=chart(TRUE))
   }
-  list(northernTiming=paired,seven=seven(TRUE),fixed=seven(FALSE),compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
+  list(gt=gt,northernTiming=paired,seven=seven(TRUE),fixed=seven(FALSE),compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
        timing=list(rows=ramp,full=timing(FALSE),small=timing(TRUE)))
 }

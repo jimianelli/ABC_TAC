@@ -13,7 +13,7 @@
   };
   const q = new URLSearchParams(location.hash.substring(1));
   const allowed = (list, key) => list.includes(q.get(key)) ? q.get(key) : list[0];
-  let view = allowed(views, "view"), id = allowed(Object.keys(cases), "case"),
+  let view = q.has("view") ? allowed(views, "view") : "species", id = allowed(Object.keys(cases), "case"),
       region = allowed(Object.keys(regions), "region"), chart = allowed(["waterfall", "impact", "time","ramp"], "chart"),
       age = allowed(Object.keys(ageTypes), "age"), mask = Number(q.get("mask"));
   if (!Number.isInteger(mask) || mask < 0 || mask > 255) mask = 0;
@@ -88,7 +88,7 @@
     const unit = stocks ? "t" : "kt", dp = stocks ? 0 : 1;
     const from = stocks ? "2024 cycle · " + rows[0].old_year : (calendar() ? "2024 extended" : "2024 inputs") + " · " + meta.old;
     const to = stocks ? "Council · " + rows[0].new_year : swap ? "Selected inputs" : "2026 inputs · " + meta.new;
-    $("app").querySelector(".mast h1").textContent = stocks ? "How regional ABC changed" : "How pollock ABC changed";
+    $("app").querySelector(".mast h1").textContent = stocks ? "How regional ABC changed" : "EBS pollock · "+({drivers:"ABC factors",age:"ABC by age",inputs:"Input swaps"})[view];
     $("app").querySelector(".eyebrow").textContent = stocks ? "Alaska groundfish  /  2024 & 2026 cycles" : "Eastern Bering Sea pollock  /  2024 & 2026 assessments";
     $("app").querySelector(".mast p").textContent = stocks ? "See each stock’s contribution to the change in reported ABC." : "Explore the change in maximum acceptable biological catch.";
     $("numbers").innerHTML = `<div><span>${from}</span><strong>${n(a, dp)} <small>${unit}</small></strong></div>
@@ -510,7 +510,7 @@
     goaPanel(g,k);
   }
 
-  let bio = q.get("bio")==="1";
+  let bio = q.has("bio") ? q.get("bio")==="1" : !q.has("view");
   const replayTable=document.createElement("table");
   replayTable.createTHead().id="abc-rhead";
   replayTable.createTBody().id="abc-rrows";
@@ -609,10 +609,13 @@
   }
   function rampComparePanel(){
     const fixed=selection==="fixed", d=methods[selection], rows=d.rows;
-    currentTitle="GOA and BSAI · Tier 3 ramp timing";
+    currentTitle="Tier 3 ramp timing";
+    $("app").querySelector(".eyebrow").textContent="GOA and BSAI / 2026 projections";
     $("app").querySelector(".mast h1").textContent=currentTitle;
     $("app").querySelector(".mast p").textContent="2026 assessments · Five Gulf of Alaska stocks, EBS Pacific cod and BSAI Greenland turbot";
-    $("controls").replaceChildren(rampCompareButton("age","← "+stock));
+    const back=rampCompareButton("age","← ABC by stock");
+    back.onclick=()=>openStock();
+    $("controls").replaceChildren(back);
     for(const [key,label] of [["seven","Update 2027 pollock catch"],["fixed","Hold 2027 pollock catch fixed"]]){
       const b=rampCompareButton(key,label);
       b.setAttribute("aria-pressed",String(selection===key));
@@ -621,12 +624,13 @@
     $("controls").append(rampCompareButton("timing","Long-term rockfish ramp"));
     const cards=[["Pollock · 2027",rows[0]],["Pollock · 2028",rows[1]],["Both cod stocks · 2027–28",rows[2]]];
     $("numbers").innerHTML=cards.map(([label,r])=>`<div><span>${label}</span><strong>${signed(r.delta_t,0)} t</strong></div>`).join("");
-    $("context").innerHTML="<h3>What changes?</h3><p>Both rules account for natural mortality before spawning. The through-spawn rule also counts fishing deaths when setting maximum F. The projak-style rule leaves those deaths out of the ramp check. Fishing still affects survival.</p><p>Pollock spawns in March. Its 2027 trigger rises from 228,801 to 239,313 t, just above B40% (238,162 t). Both Pacific cod models evaluate spawning at the start of the year, so the rules coincide.</p><h3>BSAI evidence</h3><p>EBS cod Model 26.1 specifies month 1. For Greenland turbot, all seven scenarios give 18,414 t of spawning biomass in 2027 despite different catches. The zero timing effect assumes start-of-year spawning, consistent with historical inputs.</p><p>The table compares turbot maximum ABCs (1,166 and 952 t). Council ABCs were 875 and 714 t. Turbot F is reported to two decimals.</p>";
+    $("context").innerHTML="<h3>What changes?</h3><p>Both rules account for natural mortality before spawning. The through-spawn rule also counts fishing deaths when setting maximum F. The projak-style rule leaves those deaths out of the ramp check. Fishing still affects survival.</p><p>Pollock spawns in March. Its 2027 trigger rises from 228,801 to 239,313 t, just above B40% (238,162 t). Both Pacific cod models evaluate spawning at the start of the year, so the rules coincide.</p><h3>BSAI evidence</h3><p>EBS cod Model 26.1 specifies month 1. Greenland turbot also uses month 1. Both rules give identical maximum ABCs in every paired draw.</p>";
     $("units").textContent="Maximum F · Natural mortality alone vs through spawning";
     $("legend").textContent="ABC changes in tonnes";
     $("insight").textContent=fixed?
       "Keeping 2027 pollock catch at 155,551 t isolates the 2028 timing effect (+3,639 t). Taking the higher ABC in 2027 reduces that gain by about 1,710 t.":
       "Taking the higher pollock ABC in 2027 leaves fewer survivors. The 2028 gain falls from 3,639 to 1,929 t. POP and dusky remain above the ramp trigger in both years.";
+    $("context").innerHTML+=`<h3>Greenland turbot · verified</h3><p>Both timing rules give ${n(methods.gt[0].through,2)} t in 2027 and ${n(methods.gt[1].through,2)} t in 2028 (1,000 paired draws per year). The table uses published maxima of 1,166 and 952 t. Council ABCs were 875 and 714 t.</p>`;
     const maximum=methods.northernTiming.find(r=>r.scenario===1 && r.year===2028);
     $("context").innerHTML+=`<h3>Northern rockfish</h3><p>Expected catches of 1,326 and 1,244 t keep the stock above B40% (31,404 t) under both rules in all 1,000 draws. The table applies the estimated change to reported ABC.</p><p>Taking the full 2027 ABC instead puts 2028 on the ramp. Under that scenario, natural mortality alone gives ${n(maximum.natural_abc,0)} t versus ${n(maximum.spawn_abc,0)} t through spawning (+${n(maximum.delta,0)} t).</p>`;
     $("note").textContent="Northern uses reconstructed inputs, mixed selectivity and inferred F40%. The long-term chart uses maximum catches. Pollock (W/C/WYK) uses rounded inputs calibrated to reported ABC and SSB.";
@@ -635,12 +639,13 @@
     currentSVG=exportFigure(d.full,currentTitle,$("units").textContent,rows[0].pollock_history+" · 2027 pollock");
     $("img").src=imgURI(narrow.matches?d.small:d.full);
     $("img").alt=currentTitle+". "+$("insight").textContent;
-    table(["Stock","Year","F through spawn","F natural only","Reported ABC (t)","Natural only ABC (t)","Change (t)"],currentCSV.map(r=>[r.stock,r.year,n(r.through_spawn,r.stock==="Greenland turbot"?2:5),n(r.natural_only,r.stock==="Greenland turbot"?2:5),n(r.reported_t,0),r.delta_t==null?"—":n(r.natural_only_abc_t,0),r.delta_t==null?"—":signed(r.delta_t,0)]));
+    table(["Stock","Year","F through spawn","F natural only","Published ABC (t)","ABC + timing effect (t)","Change (t)"],currentCSV.map(r=>[r.stock,r.year,n(r.through_spawn,r.stock==="Greenland turbot"?2:5),n(r.natural_only,r.stock==="Greenland turbot"?2:5),n(r.reported_t,0),r.delta_t==null?"—":n(r.natural_only_abc_t,0),r.delta_t==null?"—":signed(r.delta_t,0)]));
   }
   const compareButton=()=>methodButton("compare","Compare three rockfish");
   function rockComparison(){
     const timing=selection==="timing", d=methods[selection], rows=d.rows;
     currentTitle="GOA rockfish · "+(timing?"Tier 3 ramp":"Selectivity and ABC");
+    $("app").querySelector(".eyebrow").textContent="Gulf of Alaska / 2026 projections";
     $("app").querySelector(".mast h1").textContent=currentTitle;
     $("app").querySelector(".mast p").textContent="Pacific ocean perch (POP), dusky and Northern rockfish · 2026 assessments";
     const back=methodButton("age","← "+stock);
@@ -822,12 +827,34 @@
     table(["Factor","Change (t)",sole?"ABC after step (t)":"Running total (t)"],
       currentCSV.map(r=>[r.factor,signed(r.change_t,2),n(r.cumulative_t,2)]));
   }
+  function stockGroup(name){
+    if(name==="Pacific cod" || (area==="goa" ? ["Pollock","Northern rockfish","Pacific ocean perch"].includes(name) : name==="EBS pollock")) return "Age-based factors";
+    if(area==="bsai" && name==="Yellowfin sole") return "Model steps";
+    return "Reported limits";
+  }
+  function openStock(){
+    selection="age";
+    panel="waterfall";
+    breakdown=true;
+    bio=stockGroup(stock)!=="Reported limits" && period!=="adjacent";
+    view="species";
+    if(area==="bsai" && stock==="EBS pollock"){
+      view="drivers";id=period==="feb"?"first":period;chart="waterfall";bio=false;
+    }
+    render();
+  }
   function speciesView() {
     const list = species[area];
     const item = list.find(x => x.stock === stock) || list.find(x => x.stock === (area === "goa" ? "Pollock" : "EBS pollock"));
     stock = item.stock;
     $("area").value = area;
-    $("stock").replaceChildren(...list.map(x => new Option(x.stock,x.stock)));
+    $("stock").replaceChildren();
+    for(const label of ["Age-based factors","Model steps","Reported limits"]){
+      const group=document.createElement("optgroup");
+      group.label=label;
+      for(const item of list.filter(x=>stockGroup(x.stock)===label)) group.append(new Option(item.stock,item.stock));
+      if(group.children.length) $("stock").append(group);
+    }
     $("stock").value = stock;
     const febAvailable=area==="goa" && isCod();
     const febOption=$("period").querySelector('[value="feb"]');
@@ -837,13 +864,14 @@
       if(period==="feb"){period="first";bio=false;}
     }
     $("period").value = period;
+    $("app").querySelector(".eyebrow").textContent=febMode()?"GOA / February and November 2026":"Alaska groundfish / 2024 and 2026 assessments";
     if(febMode()){bio=true;return goaBreakdown();}
     const v = item.values, [i,j] = {first:[0,2],second:[1,3],adjacent:[1,2]}[period];
     const a=v[i], b=v[j], diff=b-a;
     const label = area.toUpperCase()+" · "+stock;
-    $("app").querySelector(".mast h1").textContent = "How stock ABC changed";
+    $("app").querySelector(".mast h1").textContent = label+" · Reported ABC";
     $("app").querySelector(".eyebrow").textContent = "Alaska groundfish / 2024 & 2026 cycles";
-    $("app").querySelector(".mast p").textContent = "Compare reported ABCs for any stock in either region.";
+    $("app").querySelector(".mast p").textContent = breakdown?"Separate the change in OFL from the change in the gap between OFL and ABC.":"Reported fishing-year limits across two assessment cycles.";
     const eligible = (isCod() || (area==="goa" && stock==="Pollock")) && period!=="adjacent";
     const extra=period==="adjacent"?null:area==="goa"?({"Pacific ocean perch":"pop","Northern rockfish":"nork"})[stock]:stock==="Yellowfin sole"?"yfs":null;
     const rock=area==="goa" && ["Northern rockfish","Pacific ocean perch","Dusky rockfish"].includes(stock);
@@ -886,7 +914,7 @@
     }
     const toggle=document.createElement("button");
     toggle.id="abc-limit-toggle";
-    toggle.textContent=breakdown?"Show yearly values":"Show ABC breakdown";
+    toggle.textContent=breakdown?"Show yearly values":"OFL and ABC gap";
     toggle.onclick=()=>{breakdown=!breakdown;render();};
     $("controls").append(toggle);
     $("units").textContent = "Reported ABC (metric tons)";
@@ -903,7 +931,8 @@
     if (breakdown) {
       const ofl=item.ofl, gap=ofl.map((o,k)=>o-v[k]);
       const limit=ofl[j]-ofl[i], effect=gap[i]-gap[j];
-      $("context").innerHTML="<h3>Reading the steps</h3><p>The gap is the overfishing limit (OFL) minus ABC. A wider gap lowers ABC at a given OFL. A narrower gap raises it.</p><p>This accounts for changes in reported limits. Identifying biological drivers requires stock-specific projections, available here for EBS and GOA pollock and Pacific cod at matched horizons.</p>";
+      $("context").innerHTML="<h3>Reading the steps</h3><p>The gap is the overfishing limit (OFL) minus ABC. A wider gap lowers ABC at a given OFL. A narrower gap raises it.</p><p>For biological contributions, choose a stock under Age-based factors and compare first or second forecast years.</p>";
+      if(stock==="Greenland turbot") $("context").innerHTML+="<h3>Verified ramp timing</h3><p>January spawning gives a 0 t timing effect in both forecasts. The 2026 assessment maximum ABCs were 1,166 and 952 t. The Council selected 875 and 714 t. A biological factor breakdown requires matched inputs from both assessments.</p>";
       $("legend").textContent="ABC change = OFL change − change in gap";
       $("insight").textContent="OFL change "+signed(limit,0)+" t   ·   Gap effect "+signed(effect,0)+" t   ·   ABC change "+signed(diff,0)+" t";
       currentFile+="-breakdown";
@@ -916,9 +945,9 @@
     }
     table(["Fishing year","Cycle","ABC (t)","Annual change (t)"],currentCSV.map(r=>[r.year,r.cycle,n(r.abc_t,0),r.year===2025?"—":signed(r.change_from_previous_t,0)]));
   }
-  $("area").onchange = e => {area=e.target.value;render();};
-  $("stock").onchange = e => {stock=e.target.value;render();};
-  $("period").onchange = e => {period=e.target.value;render();};
+  $("area").onchange = e => {area=e.target.value;stock=area==="goa"?"Pollock":"Pacific cod";if(period==="feb")period="first";openStock();};
+  $("stock").onchange = e => {stock=e.target.value;if(period==="feb" && !isCod())period="first";openStock();};
+  $("period").onchange = e => {period=e.target.value;if(period!=="adjacent" && stock==="Northern rockfish" && bio) render();else openStock();};
 
   function render() {
     $("evidence").hidden=!(view==="species" && area==="goa" && stock==="Northern rockfish");
@@ -933,7 +962,10 @@
     $("mix").querySelector('[data-mask="127"],[data-mask="255"]').dataset.mask=eight?"255":"127";
     document.getElementById("download-grid").textContent="All "+(eight?256:128)+" runs ↓ CSV";
     const active = document.activeElement;
-    $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+    const cross=view==="species" && ["seven","fixed","timing","compare"].includes(selection);
+    $("filter").classList.toggle("cross-stock",cross);
+    $("period").parentElement.hidden=cross || (view==="species" && selection==="ramp" && bio);
+    $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === (cross && selection!=="compare"?"timing":view)));
     $("goanav").hidden=true;
     $("filter").hidden = view !== "species";
     if (view !== "species") { options(); metrics(); }
@@ -963,7 +995,18 @@
   }
   $("views").addEventListener("click", e => {
     const button = e.target.closest("button");
-    if (button) { view = button.dataset.view; render(); }
+    if (!button) return;
+    if(button.dataset.view==="timing"){
+      view="species";bio=false;selection="seven";
+      if(period==="feb") period="first";
+      if(!(area==="bsai"?["Greenland turbot","Pacific cod"]:["Pollock","Pacific cod","Dusky rockfish","Pacific ocean perch","Northern rockfish"]).includes(stock)){
+        area="bsai";stock="Greenland turbot";
+      }
+    } else if(button.dataset.view==="species"){
+      if(area==="bsai" && stock==="EBS pollock"){selection="age";bio=false;view="species";}
+      else return openStock();
+    } else view=button.dataset.view;
+    render();
   });
   $("options").addEventListener("click", e => {
     const button = e.target.closest("button");
