@@ -33,6 +33,7 @@ source("../R/cod_bins.R")
 bundle$bins <- cod_bins("../data/abc-decomposition/feb/bins.csv")
 source("../R/rockfish.R")
 bundle$replay <- read.csv("../data/abc-decomposition/spm-replay.csv")
+bundle$methods <- northern_methods("../data/abc-decomposition/northern")
 bundle$archive <- read.csv("../data/abc-decomposition/spm-history.csv", colClasses="character")
 bundle$northern <- northern_experiments("../data/abc-decomposition/northern-experiments.csv")
 bundle$factors <- map(set_names(c("pop","nork","norkUniform","yfs")),stock_factors,path="../data/abc-decomposition")
@@ -140,6 +141,14 @@ summary_gt <- summary_data |>
       </div>
     </section>
   </div>
+  <details class="wrap" id="abc-evidence" hidden>
+    <summary>Projection evidence · GOA Northern rockfish, 2026</summary>
+    <p>The <a href="https://meetings.npfmc.org/CommentReview/DownloadFile?p=88966d12-44c3-46b0-84ab-36f507adb88e.pdf">assessment</a> reports ABCs of 4,769 and 4,716 t and OFLs of 5,699 and 5,636 t. With M = 0.059 and total biomass of 81,448 and 80,547 t, applying F40% = 0.06217 and F35% = 0.074755 equally at every age reproduces all four limits after rounding.</p>
+    <p id="abc-rates"></p>
+    <p>Both projections use reconstructed numbers, logistic maturity and 1,000 simulations. The author catch path determines survival and SSB. ABC is the limit calculated before imposing those catches. The separate three-experiment panel uses constant recruitment, rounded maturity and takes ABC in 2028.</p>
+    <p>For the ramp check, Tables 10.13–14 give Scenario 1 mean female SSB and F. Both calculations share the inferred F40%. The <a href="https://github.com/BenWilliams-NOAA/afscassess/blob/5e55788deb48cd7570418cf40c7ad8c2ef6bdef6/inst/tpl/main.tpl#L908-L925">ADMB timing approximation</a> applies the Tier 3 rule to reported spawning biomass. The <a href="https://github.com/BenWilliams-NOAA/projak/blob/67d973bcc3331f85c13631f916b65a40c99b4c68/R/functions.R#L375-L400">projak timing approximation</a> solves for F with SSB multiplied by exp(F/3), reversing uniform fishing through the first third of the year. Applying the rule to averages can differ from averaging simulation results.</p>
+    <p>The <a href="https://github.com/noaa-afsc/goa_nork/blob/67830a0e61c9fda2ebe3014e2795f8001103ae59/2026/safe/safe.Rmd#L61-L80">SAFE source</a> references missing projection files. The September object has age-specific selection and its own ABCs of 3,818 and 3,745 t. The recovered Windows binary matches the 2023 and 2024 copies and was <a href="https://github.com/BenWilliams-NOAA/afscassess/commit/c329a87d9e77ce1cc949524ee2056ad9872779b6">removed from the package in April 2026</a>. These results cannot identify the final software or establish a coding error.</p>
+  </details>
   <details class="wrap" id="abc-replay">
     <summary>Historical projection outputs by FMP · Which selectivity treatment matches?</summary>
     <p>Compare archived Alternative 1 results with three reruns. <b>Age-specific</b> uses the fishery curves throughout. <b>Uniform</b> uses one at every age throughout. <b>Mixed</b> uses the curves for reference points and uniform selection in the projection.</p>

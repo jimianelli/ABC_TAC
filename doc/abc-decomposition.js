@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa, cod, east, refits, bins, factors, northern, archive, replay } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, goa, cod, east, refits, bins, factors, northern, archive, replay, methods } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -593,6 +593,50 @@
   $("hf").onchange=()=>historyStocks("");
   $("hs").onchange=historyRows;
   historyStocks("Northern rockfish");
+  $("rates").textContent="Rates implied by each published catch limit · "+methods.implied.map(r=>r.year+" "+r.metric+" "+n(r.F,7)).join(" · ");
+  function methodButton(value="inferred",title="ADMB vs projak"){
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=title;
+    button.onclick=()=>{selection=value;bio=true;render();};
+    return button;
+  }
+  function methodPanel(){
+    const ramp=selection==="ramp",common=selection==="common";
+    const d=ramp?methods.ramp:methods[selection][period], rows=d.rows;
+    const year=period==="first"?2027:2028;
+    const caption=ramp?"Tier 3 ramp timing":"Selectivity and ABC · "+year;
+    $("app").querySelector(".mast h1").textContent="Northern rockfish · "+caption;
+    $("app").querySelector(".mast p").textContent="GOA · 2026 assessment · Diagnostic reconstruction";
+    $("controls").replaceChildren(experimentButton());
+    for(const [key,title] of [["inferred","Inferred F40%"],["common","Common F40%"],["ramp","Tier 3 ramp"]]){
+      const b=methodButton(key,title);
+      b.setAttribute("aria-pressed",String(selection===key));
+      $("controls").append(b);
+    }
+    const cards=ramp?[["2028 maximum F","0.0617"],["ADMB timing","0.06035"],["projak timing","0.06167"]]:
+      [["Reported ABC",n(rows[0].reported_ABC,0)+" t"],["ADMB · mixed",n(rows[1].ABC,1)+" t"],["projak · mixed",n(rows[3].ABC,1)+" t"]];
+    $("numbers").innerHTML=cards.map(([key,value])=>`<div><span>${key}</span><strong>${value}</strong></div>`).join("");
+    $("context").innerHTML=ramp?
+      "<h3>When is SSB measured?</h3><p>ADMB iterates F using spawning biomass after fishing up to spawning. projak uses natural mortality alone for the ramp, then applies fishing when reporting SSB.</p><p>Scenario 1 · B40% = 31,404 t · F40% = 0.06217. Circles show reported F.</p>":
+      "<h3>What changes?</h3><p>Age-specific applies the fishery curve throughout. Mixed keeps F40% and applies F equally at every age in the forecast.</p><p>ADMB calculates F40% from the reconstructed schedules. projak reads F40% separately from the terminal selectivity vector.</p>";
+    $("units").textContent=ramp?"Scenario 1 · Maximum F":"ABC difference (t) · Labels show ABC";
+    $("legend").textContent=ramp?"○ Reported F":"2026–28 catches · 835, 1,326, 1,244 t";
+    $("insight").textContent=ramp?
+      "With uniform fishing, restoring losses before spawning gives the reported F to four decimals in 2027–2036. The last three years differ by up to 0.00011. These calculations use scenario means.":
+      common?"Both use F40% = 0.0615785. Their ABCs differ by less than 3 t within each treatment. Changing selectivity raises projak ABC by "+n(rows[3].ABC-rows[2].ABC,0)+" t.":
+      "ADMB calculates F40% = 0.0615785. For projak, 0.06217 is inferred from the published limits under uniform fishing. The close mixed match is partly built into that choice. Use Common F40% to isolate selectivity.";
+    $("note").textContent="The final projection inputs and software version remain unverified. See projection evidence below.";
+    currentTitle="GOA Northern rockfish · "+caption;
+    currentFile="northern-"+selection+(ramp?"":"-"+year);
+    currentCSV=rows;
+    currentSVG=exportFigure(d.full,currentTitle,ramp?"Scenario 1 · Circles show reported F":"ABC difference from reported (t) · "+(common?"Common":"Inferred")+" F40%",
+      "Diagnostic reconstruction · Production workflow unverified");
+    $("img").src=imgURI(narrow.matches?d.small:d.full);
+    $("img").alt=currentTitle+". "+$("insight").textContent;
+    if(ramp) table(["Year","SSB (t)","Reported F","ADMB timing","projak timing"],rows.map(r=>[r.year,n(r.ssb,0),n(r.F,4),n(r.F_using_reported_ssb,6),n(r.F_before_fishing,6)]));
+    else table(["Method","Selection","F40%","Female SSB (t)","ABC (t)","ABC gap (t)"],rows.map(r=>[r.engine,r.selection,n(r.F40,7),n(r.SSB,1),n(r.ABC,1),signed(r.gap,1)]));
+  }
   function experimentButton(){
     const button=document.createElement("button");
     button.textContent="Compare 3 selectivity experiments";
@@ -620,7 +664,7 @@
     const outputButton=document.createElement("button");
     outputButton.textContent="Historical outputs";
     outputButton.onclick=()=>openReplay("GOA","Northern rockfish");
-    $("controls").prepend(historyButton,outputButton);
+    $("controls").prepend(methodButton(),historyButton,outputButton);
     $("context").innerHTML=`<h3>Where selection applies</h3><p><b>Age-specific</b> uses the fishery curve for F40% and projections.<br><b>Uniform</b> sets selection to one at every age for both.<br><b>Mixed</b> calculates F40% with the fishery curve, then applies uniform selection to catches and survival.</p><p>Reported ${year} ABC is ${n(reported,0)} t. The mixed run is closest. The authors’ production files remain unverified.</p>`;
     $("units").textContent="Change from age-specific selection";
     $("legend").textContent="Values at right are in original units";
@@ -636,8 +680,9 @@
     currentCSV=d.rows.map((r,i)=>({...r,reference_selection:i===1?"uniform":"age-specific",projection_selection:i===0?"age-specific":"uniform",reported_ABC_t:reported,ABC_gap_t:r.ABC_t-reported}));
     table(["Experiment","F40%","Female SSB (t)","ABC (t)","Catch (t)","Applied F"],d.rows.map((r,i)=>[labels[i],n(r.F40,7),n(r.SSB_t,1),n(r.ABC_t,2),n(r.catch_t,2),n(r.applied_F,7)]));
   }
-  let selection=allowed(["age","uniform","experiments"],"selection");
+  let selection=allowed(["age","uniform","experiments","inferred","common","ramp"],"selection");
   function factorPanel(key,a,b){
+    if(key==="nork" && ["inferred","common","ramp"].includes(selection)) return methodPanel();
     if(key==="nork" && selection==="experiments") return northernPanel(b);
     const northern=key==="nork", uniform=northern && selection==="uniform";
     const method=uniform?"Uniform diagnostic":northern?"Age-specific selection":"Aligned age projection";
@@ -663,7 +708,7 @@
           option.onclick=()=>{selection=value;render();$("controls").querySelector('[aria-pressed=true]').focus({preventScroll:true});};
           choice.append(option);
         }
-        $("controls").append(choice,experimentButton());
+        $("controls").append(choice,experimentButton(),methodButton());
       }
       const grid=document.createElement("button");
       grid.textContent="256 input combinations ↓ CSV";
@@ -735,7 +780,7 @@
     $("controls").innerHTML = "<h2>"+label+"</h2>";
     if(extra){
       if(bio) return factorPanel(extra,a,b);
-      if(extra==="nork") $("controls").append(experimentButton());
+      if(extra==="nork") $("controls").append(experimentButton(),methodButton());
       const button=document.createElement("button");
       button.textContent=extra==="yfs"?"Model contributions":"Eight-factor sensitivity";
       button.onclick=()=>{bio=true;render();};
@@ -788,6 +833,7 @@
   $("period").onchange = e => {period=e.target.value;render();};
 
   function render() {
+    $("evidence").hidden=!(view==="species" && area==="goa" && stock==="Northern rockfish");
     if (calendar() && chart === "time") chart = "waterfall";
     if(febMode()) bio=true;
     $("mix").querySelector("h2").textContent=febMode()?"Choose November inputs":"Choose the 2026 inputs";

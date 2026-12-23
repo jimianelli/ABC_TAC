@@ -150,3 +150,54 @@ northern_experiments <- function(path) {
     list(rows=d,full=chart(FALSE),small=chart(TRUE))
   })
 }
+
+northern_methods <- function(path) {
+  read <- function(file) read.csv(file.path(path,file))
+  runs <- read("runs.csv")
+  ramp <- read("ramp.csv")
+  implied <- read("implied_rates.csv")
+  stopifnot(nrow(runs)==12, nrow(implied)==4, all(ramp$year==2027:2039),
+            sum(round(ramp$F_before_fishing,4)==ramp$F)==10)
+  ramp_plot <- function(small) {
+    long <- pivot_longer(ramp, starts_with("F_"),names_to="rule",values_to="rate")
+    p <- ggplot(long,aes(year,rate,colour=rule)) +
+      geom_line(linewidth=1.15) +
+      geom_point(data=ramp,aes(year,F),inherit.aes=FALSE,shape=21,
+                 fill="white",colour=abc_ink,size=2.6,stroke=1) +
+      scale_color_manual(values=c(F_before_fishing=abc_up,F_using_reported_ssb=abc_down),
+                         labels=c("projak timing","ADMB timing")) +
+      scale_x_continuous(breaks=seq(2027,2039,if(small) 3 else 2)) +
+      scale_y_continuous(labels=scales::label_number(accuracy=.001)) +
+      labs(x="Scenario 1 projection year",y="Maximum fishing mortality",colour=NULL) +
+      abc_theme() + theme(legend.position="bottom")
+    abc_svg(p,if(small) 5.1 else 8.6,4.9)
+  }
+  make <- function(period,common) {
+    yr <- if(period=="first") 2027 else 2028
+    x <- runs |> filter(year==yr, engine=="ADMB" | (F40==.0615785)==common) |>
+      arrange(engine,selection) |>
+      mutate(reported_ABC=if(yr==2027) 4769 else 4716,
+             reported_SSB=if(yr==2027) 33762 else 32433, gap=ABC-reported_ABC)
+    stopifnot(nrow(x)==4,all(abs(x$SSB[1:2]-x$SSB[3:4])<1))
+    if(common) stopifnot(all(abs(x$ABC[1:2]-x$ABC[3:4])<3))
+    chart <- function(small) {
+      p <- ggplot(x,aes(gap,engine,colour=engine)) +
+        geom_vline(xintercept=0,colour="#687e87") +
+        geom_segment(aes(x=0,xend=gap,yend=engine),linewidth=1.6) +
+        geom_point(size=3) +
+        geom_text(aes(x=if(small) 270 else 180,label=scales::comma(ABC,accuracy=1)),
+                  fontface="bold",size=4,hjust=1) +
+        facet_wrap(~selection,ncol=1) +
+        scale_colour_manual(values=c(ADMB=abc_down,projak=abc_up)) +
+        scale_x_continuous(limits=c(-700,if(small) 290 else 200),breaks=c(-600,-400,-200,0)) +
+        labs(x="ABC minus reported ABC (t)",y=NULL) + abc_theme() +
+        theme(legend.position="none",strip.text=element_text(face="bold",colour=abc_ink))
+      abc_svg(p,if(small) 5.1 else 8.6,4.9)
+    }
+    list(rows=x,small=chart(TRUE),full=chart(FALSE))
+  }
+  periods <- c("first","second")
+  list(ramp=list(rows=ramp,full=ramp_plot(FALSE),small=ramp_plot(TRUE)),
+       inferred=map(set_names(periods),make,common=FALSE),
+       common=map(set_names(periods),make,common=TRUE),implied=implied)
+}

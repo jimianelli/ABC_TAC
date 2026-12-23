@@ -232,3 +232,7 @@ body:has(#abc-app) #title-block-header, body:has(#abc-app) #quarto-margin-sideba
 #abc-replay .pass {background:#dbf1e9;color:#08543d}
 #abc-replay .miss {background:#fff0dc;color:#883c02}
 #abc-rcount {font-weight:700;color:#173e50}
+#abc-evidence {padding:1rem;background:#f1f6f7;border-radius:10px}
+#abc-evidence summary {color:#155470;font-weight:700;cursor:pointer}
+#abc-rates {font-variant-numeric:tabular-nums;color:#155470}
+#abc-app .plot-toolbar:has(#abc-controls > button:nth-child(4)), #abc-controls {flex-wrap:wrap}
