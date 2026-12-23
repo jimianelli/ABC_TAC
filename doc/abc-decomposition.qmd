@@ -49,6 +49,7 @@ for (key in names(ramp)) {
   bundle$cases[[key]]$compact$ramp <- ramp[[key]]$compact
 }
 bundle$species <- abc_stock_views(bundle$regions)
+bundle$turbot <- turbot_limits("../data/abc-decomposition/turbot.csv",bundle$regions)
 summary_data <- abc_cases |>
   transmute(comparison = c("First year", "Second year", "Adjacent years", "Extended to 2027", "Extended to 2028"),
             yr_old = old, abc_old = map_dbl(runs, ~.x$grid$ABC[1]),
@@ -192,6 +193,9 @@ summary_gt <- summary_data |>
   <dialog id="abc-info" aria-labelledby="abc-info-heading">
     <div class="dialog-title"><h2 id="abc-info-heading">Methods &amp; data</h2><form method="dialog"><button aria-label="Close methods">✕</button></form></div>
     <div class="methods">
+      <h3>Greenland turbot · maximum and selected ABC</h3>
+      <p>The <a href="https://files.npfmc.org/SAFE/2024/BSAIturbot.pdf">2024 assessment</a> (Model 16.4c, Table 5.22) uses 751 t in 2024 and 1,143 t in each forecast year. Its authors proposed 2,013 and 1,594 t. The waterfall starts at the specifications of 1,678 and 1,328 t. The <a href="https://meetings.npfmc.org/CommentReview/DownloadFile?p=c2602f3f-ca8d-4c4b-9ef0-0acc5dae1a25.pdf&amp;fileName=5.%20BSAI%20Greenlabd%20Turbot.pdf">2026 assessment</a> (Model 25.0) uses 193.28 t and 378 t. Both cycles selected about 75% of maximum ABC. The gap is maximum minus selected ABC. Its change measures the difference in tonnes and includes the effect of a lower maximum.</p>
+      <p>The ramp multiplier uses the reported mean female spawning biomass divided by B40%, with a 5% cutoff and a cap of 1. It describes fishing mortality. Converting that multiplier to tonnes requires age-specific inputs. The archived 16.1b example splits F equally between fleets. Model 16.4c uses 96% longline and 4% trawl. The eight-factor attribution requires the original 16.4c sex-specific abundance, selectivity, weights and recruitment history.</p>
       <h3>Greenland turbot · matched ramp projections</h3>
       <p>The <a href="https://github.com/afsc-assessments/spmR/blob/72f18f47b027e85d677a2241cdc39f94671c9725/examples/gt_2026/ForProjections.dat#L10">2026 inputs</a> specify January. The <a href="https://github.com/afsc-assessments/spmR/blob/72f18f47b027e85d677a2241cdc39f94671c9725/inst/admb/spm.tpl#L422">projection code</a> converts month 1 to zero elapsed time. Both rules therefore apply the same ramp. Only fishing mortality in the ramp check changes between runs. All 105,000 output rows match. Alternative 2 uses catches of 193.28, 378 and 378 t in 2026–28. Its maximum ABCs fall 0.52 and 1.80 t below the published limits. The staged example uses proxy population weights and has unresolved history labels.</p>
       <h3>Reported limits by stock</h3>

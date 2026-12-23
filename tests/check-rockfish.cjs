@@ -18,6 +18,15 @@ const fs=require("node:fs");
    assert.ok((await p.locator(".mast h1").textContent()).includes("EBS Pacific cod"));
    await p.selectOption("#abc-stock","Greenland turbot");
    assert.ok((await p.locator("#abc-context").textContent()).includes("Verified ramp timing"));
+   for(const [period,maxChange,gap,net] of [["first",-1071,268,-803],["second",-819,205,-614],["adjacent",-605,152,-453]]){
+    await p.selectOption("#abc-period",period);
+    await p.locator("#abc-img").evaluate(i=>i.decode());
+    assert.equal(await p.locator("#abc-values tbody tr").count(),2);
+    const [file]=await Promise.all([p.waitForEvent("download"),p.click("#abc-csv")]);
+    const last=fs.readFileSync(await file.path(),"utf8").trim().split("\n").pop();
+    assert.ok(last.endsWith([maxChange,gap,net].map(x=>'"'+x+'"').join(",")),last);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   }
    await p.click('[data-view="timing"]');
    assert.ok(await p.locator("#abc-filter").isHidden());
    assert.ok((await p.locator("#abc-context").textContent()).includes("950.20"));

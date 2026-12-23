@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById("abc-" + id);
-  const { cases, regions, species, goa, cod, east, refits, bins, factors, northern, archive, replay, methods } = JSON.parse($("bundle").textContent);
+  const { cases, regions, species, turbot, goa, cod, east, refits, bins, factors, northern, archive, replay, methods } = JSON.parse($("bundle").textContent);
   const views = ["drivers", "age", "inputs", "stocks", "species"];
   const ageTypes = {
     abc: ["Maximum ABC", "Catch at maximum ABC (kt)", "abc", "kt", 2],
@@ -914,7 +914,7 @@
     }
     const toggle=document.createElement("button");
     toggle.id="abc-limit-toggle";
-    toggle.textContent=breakdown?"Show yearly values":"OFL and ABC gap";
+    toggle.textContent=breakdown?"Show yearly values":stock==="Greenland turbot"?"Maximum ABC and gap":"OFL and ABC gap";
     toggle.onclick=()=>{breakdown=!breakdown;render();};
     $("controls").append(toggle);
     $("units").textContent = "Reported ABC (metric tons)";
@@ -929,10 +929,28 @@
     currentFile = "abc-"+area+"-"+stock.replace(/[^a-z0-9]+/gi,"-")+"-"+period;
     currentCSV = v.map((abc,k)=>({region:area.toUpperCase(),stock,cycle:k<2?2024:2026,year:2025+k,abc_t:abc,change_from_previous_t:k?abc-v[k-1]:"",selected_from:2025+i,selected_to:2025+j,net_t:diff}));
     if (breakdown) {
+      if(stock==="Greenland turbot"){
+        const d=turbot[period], [old,now]=d.rows;
+        const maxChange=now.maximum_t-old.maximum_t, gapChange=old.gap_t-now.gap_t;
+        $("app").querySelector(".mast h1").textContent="Greenland turbot · ABC change";
+        $("app").querySelector(".mast p").textContent="BSAI · Model 16.4c vs 25.0 · "+caseLabels[period];
+        $("units").textContent="Selected and maximum ABC (t)";
+        $("legend").textContent="Gap = maximum ABC − selected ABC";
+        $("context").innerHTML="<h3>What changed?</h3><p>Both cycles selected about 75% of maximum ABC. The waterfall adds back the earlier gap, changes the maximum, then subtracts the later gap.</p><h3>Verified ramp timing</h3><p>January spawning gives a 0 t timing effect in 2027 and 2028. The ramp still reduces F when spawning biomass falls below B40%.</p>";
+        $("insight").textContent="Maximum ABC fell by "+n(-maxChange,0)+" t. The gap below maximum narrowed by "+n(gapChange,0)+" t, leaving a "+n(-diff,0)+" t decline in selected ABC.";
+        $("note").textContent="Reported limits only. The 2024 Model 16.4c projection inputs are missing, so the eight biological contributions remain unresolved. F/F40% is calculated from mean SSB.";
+        currentTitle="Greenland turbot · "+old.year+" to "+now.year+" ABC (t)";
+        currentCSV=d.rows.map((r,k)=>({...r,maximum_change_t:k?maxChange:"",gap_effect_t:k?gapChange:"",abc_change_t:k?diff:""}));
+        currentFile+="-maximum";
+        currentSVG=exportFigure(d.full,currentTitle,$("legend").textContent,"BSAI · 2024 and 2026 assessment cycles");
+        $("img").src=imgURI(narrow.matches?d.small:d.full);
+        $("img").alt=currentTitle+". "+$("insight").textContent;
+        table(["Year","SSB (t)","B40% (t)","F/F40%","Max ABC (t)","Gap (t)","ABC (t)"],d.rows.map(r=>[r.year,n(r.ssb_t,0),n(r.b40_t,0),n(r.ramp,3),n(r.maximum_t,0),n(r.gap_t,0),n(r.abc_t,0)]));
+        return;
+      }
       const ofl=item.ofl, gap=ofl.map((o,k)=>o-v[k]);
       const limit=ofl[j]-ofl[i], effect=gap[i]-gap[j];
       $("context").innerHTML="<h3>Reading the steps</h3><p>The gap is the overfishing limit (OFL) minus ABC. A wider gap lowers ABC at a given OFL. A narrower gap raises it.</p><p>For biological contributions, choose a stock under Age-based factors and compare first or second forecast years.</p>";
-      if(stock==="Greenland turbot") $("context").innerHTML+="<h3>Verified ramp timing</h3><p>January spawning gives a 0 t timing effect in both forecasts. The 2026 assessment maximum ABCs were 1,166 and 952 t. The Council selected 875 and 714 t. A biological factor breakdown requires matched inputs from both assessments.</p>";
       $("legend").textContent="ABC change = OFL change − change in gap";
       $("insight").textContent="OFL change "+signed(limit,0)+" t   ·   Gap effect "+signed(effect,0)+" t   ·   ABC change "+signed(diff,0)+" t";
       currentFile+="-breakdown";

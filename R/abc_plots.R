@@ -320,3 +320,25 @@ abc_ramp_views <- function(cases, goa) {
     list(plot=draw(FALSE),compact=draw(TRUE))
   })
 }
+
+turbot_limits <- function(path, regions) {
+  d <- read.csv(path) |>
+    mutate(gap_t=maximum_t-abc_t,ssb_ratio=ssb_t/b40_t,
+           ramp=pmin(1,pmax(0,(ssb_ratio-.05)/.95)))
+  stopifnot(all(d$year==2025:2028),all(d$gap_t>=0))
+  map(list(first=c(1,3),second=c(2,4),adjacent=c(2,3)),function(idx){
+    x <- d[idx,]
+    y <- c(x$abc_t[1],x$maximum_t,x$abc_t[2])
+    expected <- map_dbl(idx,function(i) {
+      reg <- regions[[paste0("bsai",1+(i-1)%%2)]]$rows
+      reg[reg$stock=="Greenland turbot",if(i<3)"old_t" else "new_t",drop=TRUE][[1]]
+    })
+    stopifnot(all(x$abc_t==expected),diff(x$abc_t)==diff(x$maximum_t)-diff(x$gap_t))
+    steps <- tibble(i=1:5,begin=c(0,y[1:3],0),end=c(y,y[4]),
+                    label=c(abc_number(y[1],0),abc_sign(diff(y),0),abc_number(y[4],0)),
+                    colour=c(abc_ink,abc_directions(diff(y)),abc_ink),below=end<begin)
+    labs <- c(paste0(x$year[1],"\nABC"),"Restore\nold gap","Maximum\nABC change","Subtract\nnew gap",paste0(x$year[2],"\nABC"))
+    g <- abc_vertical_steps(steps,labs)
+    list(rows=x,full=abc_svg(g,7.5,4),small=abc_svg(g+theme(axis.text.x=element_text(size=9)),5.3,4.2))
+  })
+}
