@@ -31,6 +31,32 @@ const fs=require("node:fs");
     assert.equal(await p.locator("#abc-values tbody tr").count(),6);
    }
    assert.deepEqual(errors,[]);
+   await p.goto(url+"#view=species&area=goa&stock=Pollock&period=first&selection=five");
+   await p.reload();
+   for(const stock of ["Pollock","Pacific cod","Northern rockfish","Dusky rockfish","Pacific ocean perch"]){
+    await p.selectOption("#abc-stock",stock);
+    assert.equal(await p.locator("#abc-values tbody tr").count(),10);
+    await p.locator("#abc-controls button").first().click();
+    await p.getByText("Compare five GOA stocks",{exact:true}).click();
+   }
+   for(const [mode,value] of [["five","108,150"],["fixed","109,860"]]){
+    if(mode==="fixed") await p.getByText("Hold 2027 pollock catch fixed",{exact:true}).click();
+    await p.reload();
+    await p.locator("#abc-img").evaluate(i=>i.decode());
+    assert.ok(p.url().includes("selection="+mode));
+    const table=await p.locator("#abc-values").textContent();
+    for(const v of [value,"161,560","41,937","35,866","—"]) assert.ok(table.includes(v),v);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    for(const type of ["csv","svg"]){
+     const [dl]=await Promise.all([p.waitForEvent("download"),p.click("#abc-"+type)]);
+     const data=fs.readFileSync(await dl.path(),"utf8");
+     assert.ok(data.includes(type==="csv"?"natural_only_abc_t":"<svg"));
+     assert.ok(!data.includes("undefined"));
+    }
+   }
+   await p.getByText("Long-term rockfish ramp",{exact:true}).click();
+   assert.equal(await p.locator("#abc-values tbody tr").count(),28);
+   assert.deepEqual(errors,[]);
    console.log(width,"passed");
    await p.close();
   }

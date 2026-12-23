@@ -257,6 +257,37 @@ rockfish_comparison <- function(path) {
       labs(x=NULL,y="Maximum F")
     draw(g,small)
   }
-  list(compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
+  advice <- read.csv(file.path(path,"../ramp/results.csv"))
+  five <- function(updated) {
+    rule <- if(updated) "natural_only_updated_history" else "natural_only_fixed_history"
+    x <- filter(advice,case %in% c("through_spawn","both"))
+    y <- filter(advice,case %in% c(rule,"both"))
+    stopifnot(identical(x$stock,y$stock),identical(x$year,y$year),
+              all(round(y$change_t)==c(6009,if(updated) 1929 else 3639,0,0)))
+    z <- bind_rows(
+      tibble(stock=x$stock,year=x$year,through_spawn=x$F,natural_only=y$F,
+             reported_t=x$ABC_t,delta_t=round(y$change_t,3),
+             trigger_spawn_t=x$trigger_t,trigger_natural_t=y$trigger_t,B40_t=x$B40_t),
+      tibble(stock=rep(c("Northern","POP","Dusky"),each=2),year=rep(years,3),
+             reported_t=c(4769,4716,36317,34693,5693,5411),delta_t=c(NA,NA,0,0,0,0)) |>
+        left_join(transmute(ramp,stock,year,through_spawn,natural_only=projak),by=c("stock","year"))
+    ) |>
+      mutate(change_pct=100*(natural_only/through_spawn-1),
+             pollock_history=if(updated) "Updated catch" else "Fixed catch")
+    stopifnot(nrow(z)==10,all(is.finite(z$change_pct)),all(z$change_pct>=0))
+    chart <- function(small) {
+      g <- ggplot(z,aes(change_pct,factor(stock,levels=rev(unique(stock)))))+
+        geom_segment(aes(x=0,xend=change_pct,yend=factor(stock,levels=rev(unique(stock)))),
+                     colour=abc_up,linewidth=1.6)+
+        geom_point(size=3,colour=abc_up)+
+        geom_text(aes(label=sprintf("%.2f%%",change_pct)),nudge_x=.19,hjust=0,size=3.4)+
+        facet_wrap(~year,ncol=if(small) 1 else 2)+
+        scale_x_continuous(limits=c(0,6),breaks=0:5)+
+        labs(x="Change in maximum F with natural mortality alone (%)",y=NULL)
+      draw(g,small)
+    }
+    list(rows=z,full=chart(FALSE),small=chart(TRUE))
+  }
+  list(five=five(TRUE),fixed=five(FALSE),compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
        timing=list(rows=ramp,full=timing(FALSE),small=timing(TRUE)))
 }

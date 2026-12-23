@@ -464,6 +464,7 @@
     const gap = now-old-(b-a);
     const k = period === "first" ? 1 : 2;
     $("controls").innerHTML = '<button type="button" id="goa-back">← Reported totals</button>';
+    if(area==="goa" && !febMode()) $("controls").append(fiveButton());
     document.getElementById("goa-back").onclick = () => {if(febMode()) period="first";bio=false;render();};
     $("numbers").innerHTML = `<div><span>Rebuilt · ${leftLabel(k)}</span><strong>${n(a,2)} kt</strong></div><span>→</span><div><span>Rebuilt · ${rightLabel(k)}</span><strong>${n(b,2)} kt</strong></div><div class="net"><span>W/C/WYK change</span><strong class="down">${signed(b-a,2)} kt</strong></div>`;
     $("app").querySelector(".mast h1").textContent = "GOA pollock ABC breakdown";
@@ -601,6 +602,39 @@
     button.onclick=()=>{selection=value;bio=true;render();};
     return button;
   }
+  function fiveButton(value="five",title="Compare five GOA stocks"){
+    const button=methodButton(value,title);
+    button.onclick=()=>{selection=value;bio=false;render();};
+    return button;
+  }
+  function fivePanel(){
+    const fixed=selection==="fixed", d=methods[selection], rows=d.rows;
+    currentTitle="GOA · Tier 3 ramp timing";
+    $("app").querySelector(".mast h1").textContent=currentTitle;
+    $("app").querySelector(".mast p").textContent="2026 assessments · Pollock, Pacific cod, Northern rockfish, Pacific ocean perch (POP) and dusky rockfish";
+    $("controls").replaceChildren(fiveButton("age","← "+stock));
+    for(const [key,label] of [["five","Update 2027 pollock catch"],["fixed","Hold 2027 pollock catch fixed"]]){
+      const b=fiveButton(key,label);
+      b.setAttribute("aria-pressed",String(selection===key));
+      $("controls").append(b);
+    }
+    $("controls").append(fiveButton("timing","Long-term rockfish ramp"));
+    const cards=[["Pollock · 2027",rows[0]],["Pollock · 2028",rows[1]],["Cod · both years",rows[2]]];
+    $("numbers").innerHTML=cards.map(([label,r])=>`<div><span>${label}</span><strong>${signed(r.delta_t,0)} t</strong></div>`).join("");
+    $("context").innerHTML="<h3>What changes?</h3><p>Both rules account for natural mortality before spawning. The through-spawn rule also counts fishing deaths when setting maximum F. The projak-style rule leaves those deaths out of the ramp check. Fishing still affects survival.</p><p>Pollock spawns in March. Its 2027 trigger rises from 228,801 to 239,313 t, just above B40% (238,162 t). Cod spawns at the start of the model year, so the two rules coincide.</p>";
+    $("units").textContent="Maximum F · Natural mortality alone vs through spawning";
+    $("legend").textContent="ABC changes in tonnes";
+    $("insight").textContent=fixed?
+      "Keeping 2027 pollock catch at 155,551 t isolates the 2028 timing effect (+3,639 t). Taking the higher ABC in 2027 reduces that gain by about 1,710 t.":
+      "Taking the higher pollock ABC in 2027 leaves fewer survivors. The 2028 gain falls from 3,639 to 1,929 t. POP and dusky remain above the ramp trigger in both years.";
+    $("note").textContent="Pollock (W/C/WYK) uses rounded inputs calibrated to reported ABC and SSB. Northern’s reported F fits natural-only timing. Its mean-SSB reconstruction supports an F comparison only (—). The 2027–28 comparison is independent of the period selector.";
+    currentFile="goa-ramp-"+selection;
+    currentCSV=rows.map(r=>({...r,natural_only_abc_t:r.delta_t==null?null:r.reported_t+r.delta_t}));
+    currentSVG=exportFigure(d.full,currentTitle,$("units").textContent,rows[0].pollock_history+" · 2027 pollock");
+    $("img").src=imgURI(narrow.matches?d.small:d.full);
+    $("img").alt=currentTitle+". "+$("insight").textContent;
+    table(["Stock","Year","F through spawn","F natural only","Reported ABC (t)","Natural only ABC (t)","Change (t)"],currentCSV.map(r=>[r.stock,r.year,n(r.through_spawn,5),n(r.natural_only,5),n(r.reported_t,0),r.delta_t==null?"—":n(r.natural_only_abc_t,0),r.delta_t==null?"—":signed(r.delta_t,0)]));
+  }
   const compareButton=()=>methodButton("compare","Compare three rockfish");
   function rockComparison(){
     const timing=selection==="timing", d=methods[selection], rows=d.rows;
@@ -615,6 +649,7 @@
       b.setAttribute("aria-pressed",String(selection===key));
       $("controls").append(b);
     }
+    $("controls").append(fiveButton());
     const cards=timing?[["POP · 2027–28","Above B40%"],["Dusky · 2027–28","Above B40%"],["Northern · 2028","On ramp"]]:
       [["POP · closer ABC","Age-specific"],["Dusky · closer ABC","Age-specific"],["Northern · closer ABC","Mixed"]];
     $("numbers").innerHTML=cards.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join("");
@@ -715,7 +750,7 @@
     currentCSV=d.rows.map((r,i)=>({...r,reference_selection:i===1?"uniform":"age-specific",projection_selection:i===0?"age-specific":"uniform",reported_ABC_t:reported,ABC_gap_t:r.ABC_t-reported}));
     table(["Experiment","F40%","Female SSB (t)","ABC (t)","Catch (t)","Applied F"],d.rows.map((r,i)=>[labels[i],n(r.F40,7),n(r.SSB_t,1),n(r.ABC_t,2),n(r.catch_t,2),n(r.applied_F,7)]));
   }
-  let selection=allowed(["age","uniform","experiments","inferred","common","ramp","compare","timing"],"selection");
+  let selection=allowed(["age","uniform","experiments","inferred","common","ramp","compare","timing","five","fixed"],"selection");
   function factorPanel(key,a,b){
     if(key==="nork" && ["inferred","common","ramp"].includes(selection)) return methodPanel();
     if(key==="nork" && selection==="experiments") return northernPanel(b);
@@ -809,8 +844,14 @@
     const eligible = (isCod() || (area==="goa" && stock==="Pollock")) && period!=="adjacent";
     const extra=period==="adjacent"?null:area==="goa"?({"Pacific ocean perch":"pop","Northern rockfish":"nork"})[stock]:stock==="Yellowfin sole"?"yfs":null;
     const rock=area==="goa" && ["Northern rockfish","Pacific ocean perch","Dusky rockfish"].includes(stock);
+    const fiveStock=rock || (area==="goa" && (isCod() || stock==="Pollock"));
+    if(["five","fixed"].includes(selection)){
+      bio=false;
+      if(fiveStock) return fivePanel();
+      selection="age";
+    }
     if(["compare","timing"].includes(selection)){
-      if(rock) return rockComparison();
+      if(fiveStock) return rockComparison();
       selection="age";
       bio=false;
     }
@@ -820,6 +861,7 @@
       <div><span>Council · ${2025+j}</span><strong>${n(b,0)} <small>t</small></strong></div>
       <div class="net"><span>Net change</span><strong class="${tone(diff)}">${signed(diff,0)} <small>t</small> <em>${a?signed(100*diff/a)+"%":"—"}</em></strong></div>`;
     $("controls").innerHTML = "<h2>"+label+"</h2>";
+    if(fiveStock) $("controls").append(fiveButton());
     if(rock) $("controls").append(compareButton());
     if(extra){
       if(bio) return factorPanel(extra,a,b);
@@ -907,7 +949,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
   function csv(rows, file) {
-    const quote = value => '"' + String(value).replaceAll('"','""') + '"';
+    const quote = value => '"' + String(value ?? '').replaceAll('"','""') + '"';
     const header = Object.keys(rows[0]);
     save([header, ...rows.map(r => header.map(k => r[k]))].map(r => r.map(quote).join(",")).join("\r\n") + "\r\n",
          file + ".csv", "text/csv;charset=utf-8");
