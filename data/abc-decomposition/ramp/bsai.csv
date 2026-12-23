@@ -1,0 +1,5 @@
+"stock","year","SSB_t","B40_t","model_max_t","team_max_t","council_t","timing_basis","ramp_multiplier","timing_delta_t","ebs_replay_t"
+"EBS Pacific cod",2027,192115,218562,123787,123787,123787,"2026 input",0.872626772410478,0,123788.722515824
+"EBS Pacific cod",2028,187929,218562,118299,118299,118299,"2026 input",0.852466288019442,0,118300.383312626
+"Greenland turbot",2027,18414,22485,1166,1166,875,"inferred",0.809416804185246,0,
+"Greenland turbot",2028,17040,22485,952,952,714,"inferred",0.745093220041431,0,

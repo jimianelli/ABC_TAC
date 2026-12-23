@@ -464,7 +464,7 @@
     const gap = now-old-(b-a);
     const k = period === "first" ? 1 : 2;
     $("controls").innerHTML = '<button type="button" id="goa-back">← Reported totals</button>';
-    if(area==="goa" && !febMode()) $("controls").append(fiveButton());
+    if(!febMode()) $("controls").append(rampCompareButton());
     document.getElementById("goa-back").onclick = () => {if(febMode()) period="first";bio=false;render();};
     $("numbers").innerHTML = `<div><span>Rebuilt · ${leftLabel(k)}</span><strong>${n(a,2)} kt</strong></div><span>→</span><div><span>Rebuilt · ${rightLabel(k)}</span><strong>${n(b,2)} kt</strong></div><div class="net"><span>W/C/WYK change</span><strong class="down">${signed(b-a,2)} kt</strong></div>`;
     $("app").querySelector(".mast h1").textContent = "GOA pollock ABC breakdown";
@@ -602,26 +602,26 @@
     button.onclick=()=>{selection=value;bio=true;render();};
     return button;
   }
-  function fiveButton(value="five",title="Compare five GOA stocks"){
+  function rampCompareButton(value="seven",title="Compare seven stocks"){
     const button=methodButton(value,title);
     button.onclick=()=>{selection=value;bio=false;render();};
     return button;
   }
-  function fivePanel(){
+  function rampComparePanel(){
     const fixed=selection==="fixed", d=methods[selection], rows=d.rows;
-    currentTitle="GOA · Tier 3 ramp timing";
+    currentTitle="GOA and BSAI · Tier 3 ramp timing";
     $("app").querySelector(".mast h1").textContent=currentTitle;
-    $("app").querySelector(".mast p").textContent="2026 assessments · Pollock, Pacific cod, Northern rockfish, Pacific ocean perch (POP) and dusky rockfish";
-    $("controls").replaceChildren(fiveButton("age","← "+stock));
-    for(const [key,label] of [["five","Update 2027 pollock catch"],["fixed","Hold 2027 pollock catch fixed"]]){
-      const b=fiveButton(key,label);
+    $("app").querySelector(".mast p").textContent="2026 assessments · Five Gulf of Alaska stocks, EBS Pacific cod and BSAI Greenland turbot";
+    $("controls").replaceChildren(rampCompareButton("age","← "+stock));
+    for(const [key,label] of [["seven","Update 2027 pollock catch"],["fixed","Hold 2027 pollock catch fixed"]]){
+      const b=rampCompareButton(key,label);
       b.setAttribute("aria-pressed",String(selection===key));
       $("controls").append(b);
     }
-    $("controls").append(fiveButton("timing","Long-term rockfish ramp"));
-    const cards=[["Pollock · 2027",rows[0]],["Pollock · 2028",rows[1]],["Cod · both years",rows[2]]];
+    $("controls").append(rampCompareButton("timing","Long-term rockfish ramp"));
+    const cards=[["Pollock · 2027",rows[0]],["Pollock · 2028",rows[1]],["Both cod stocks · 2027–28",rows[2]]];
     $("numbers").innerHTML=cards.map(([label,r])=>`<div><span>${label}</span><strong>${signed(r.delta_t,0)} t</strong></div>`).join("");
-    $("context").innerHTML="<h3>What changes?</h3><p>Both rules account for natural mortality before spawning. The through-spawn rule also counts fishing deaths when setting maximum F. The projak-style rule leaves those deaths out of the ramp check. Fishing still affects survival.</p><p>Pollock spawns in March. Its 2027 trigger rises from 228,801 to 239,313 t, just above B40% (238,162 t). Cod spawns at the start of the model year, so the two rules coincide.</p>";
+    $("context").innerHTML="<h3>What changes?</h3><p>Both rules account for natural mortality before spawning. The through-spawn rule also counts fishing deaths when setting maximum F. The projak-style rule leaves those deaths out of the ramp check. Fishing still affects survival.</p><p>Pollock spawns in March. Its 2027 trigger rises from 228,801 to 239,313 t, just above B40% (238,162 t). Both Pacific cod models evaluate spawning at the start of the year, so the rules coincide.</p><h3>BSAI evidence</h3><p>EBS cod Model 26.1 specifies month 1. For Greenland turbot, all seven scenarios give 18,414 t of spawning biomass in 2027 despite different catches. The zero timing effect assumes start-of-year spawning, consistent with historical inputs.</p><p>The table compares turbot maximum ABCs (1,166 and 952 t). Council ABCs were 875 and 714 t. Turbot F is reported to two decimals.</p>";
     $("units").textContent="Maximum F · Natural mortality alone vs through spawning";
     $("legend").textContent="ABC changes in tonnes";
     $("insight").textContent=fixed?
@@ -630,12 +630,12 @@
     const maximum=methods.northernTiming.find(r=>r.scenario===1 && r.year===2028);
     $("context").innerHTML+=`<h3>Northern rockfish</h3><p>Expected catches of 1,326 and 1,244 t keep the stock above B40% (31,404 t) under both rules in all 1,000 draws. The table applies the estimated change to reported ABC.</p><p>Taking the full 2027 ABC instead puts 2028 on the ramp. Under that scenario, natural mortality alone gives ${n(maximum.natural_abc,0)} t versus ${n(maximum.spawn_abc,0)} t through spawning (+${n(maximum.delta,0)} t).</p>`;
     $("note").textContent="Northern uses reconstructed inputs, mixed selectivity and inferred F40%. The long-term chart uses maximum catches. Pollock (W/C/WYK) uses rounded inputs calibrated to reported ABC and SSB.";
-    currentFile="goa-ramp-"+selection;
+    currentFile="goa-bsai-ramp-"+selection;
     currentCSV=rows.map(r=>({...r,natural_only_abc_t:r.delta_t==null?null:r.reported_t+r.delta_t}));
     currentSVG=exportFigure(d.full,currentTitle,$("units").textContent,rows[0].pollock_history+" · 2027 pollock");
     $("img").src=imgURI(narrow.matches?d.small:d.full);
     $("img").alt=currentTitle+". "+$("insight").textContent;
-    table(["Stock","Year","F through spawn","F natural only","Reported ABC (t)","Natural only ABC (t)","Change (t)"],currentCSV.map(r=>[r.stock,r.year,n(r.through_spawn,5),n(r.natural_only,5),n(r.reported_t,0),r.delta_t==null?"—":n(r.natural_only_abc_t,0),r.delta_t==null?"—":signed(r.delta_t,0)]));
+    table(["Stock","Year","F through spawn","F natural only","Reported ABC (t)","Natural only ABC (t)","Change (t)"],currentCSV.map(r=>[r.stock,r.year,n(r.through_spawn,r.stock==="Greenland turbot"?2:5),n(r.natural_only,r.stock==="Greenland turbot"?2:5),n(r.reported_t,0),r.delta_t==null?"—":n(r.natural_only_abc_t,0),r.delta_t==null?"—":signed(r.delta_t,0)]));
   }
   const compareButton=()=>methodButton("compare","Compare three rockfish");
   function rockComparison(){
@@ -651,7 +651,7 @@
       b.setAttribute("aria-pressed",String(selection===key));
       $("controls").append(b);
     }
-    $("controls").append(fiveButton());
+    $("controls").append(rampCompareButton());
     const cards=timing?[["POP · 2027–28","Above B40%"],["Dusky · 2027–28","Above B40%"],["Northern · 2028","On ramp"]]:
       [["POP · closer ABC","Age-specific"],["Dusky · closer ABC","Age-specific"],["Northern · closer ABC","Mixed"]];
     $("numbers").innerHTML=cards.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join("");
@@ -752,7 +752,8 @@
     currentCSV=d.rows.map((r,i)=>({...r,reference_selection:i===1?"uniform":"age-specific",projection_selection:i===0?"age-specific":"uniform",reported_ABC_t:reported,ABC_gap_t:r.ABC_t-reported}));
     table(["Experiment","F40%","Female SSB (t)","ABC (t)","Catch (t)","Applied F"],d.rows.map((r,i)=>[labels[i],n(r.F40,7),n(r.SSB_t,1),n(r.ABC_t,2),n(r.catch_t,2),n(r.applied_F,7)]));
   }
-  let selection=allowed(["age","uniform","experiments","inferred","common","ramp","compare","timing","five","fixed"],"selection");
+  let selection=allowed(["age","uniform","experiments","inferred","common","ramp","compare","timing","seven","fixed","five"],"selection");
+  if(selection==="five") selection="seven";
   function factorPanel(key,a,b){
     if(key==="nork" && ["inferred","common","ramp"].includes(selection)) return methodPanel();
     if(key==="nork" && selection==="experiments") return northernPanel(b);
@@ -846,14 +847,14 @@
     const eligible = (isCod() || (area==="goa" && stock==="Pollock")) && period!=="adjacent";
     const extra=period==="adjacent"?null:area==="goa"?({"Pacific ocean perch":"pop","Northern rockfish":"nork"})[stock]:stock==="Yellowfin sole"?"yfs":null;
     const rock=area==="goa" && ["Northern rockfish","Pacific ocean perch","Dusky rockfish"].includes(stock);
-    const fiveStock=rock || (area==="goa" && (isCod() || stock==="Pollock"));
-    if(["five","fixed"].includes(selection)){
+    const rampStock=rock || (area==="bsai" && (isCod() || stock==="Greenland turbot")) || (area==="goa" && (isCod() || stock==="Pollock"));
+    if(["seven","fixed"].includes(selection)){
       bio=false;
-      if(fiveStock) return fivePanel();
+      if(rampStock) return rampComparePanel();
       selection="age";
     }
     if(["compare","timing"].includes(selection)){
-      if(fiveStock) return rockComparison();
+      if(rampStock) return rockComparison();
       selection="age";
       bio=false;
     }
@@ -863,7 +864,7 @@
       <div><span>Council · ${2025+j}</span><strong>${n(b,0)} <small>t</small></strong></div>
       <div class="net"><span>Net change</span><strong class="${tone(diff)}">${signed(diff,0)} <small>t</small> <em>${a?signed(100*diff/a)+"%":"—"}</em></strong></div>`;
     $("controls").innerHTML = "<h2>"+label+"</h2>";
-    if(fiveStock) $("controls").append(fiveButton());
+    if(rampStock) $("controls").append(rampCompareButton());
     if(rock) $("controls").append(compareButton());
     if(extra){
       if(bio) return factorPanel(extra,a,b);

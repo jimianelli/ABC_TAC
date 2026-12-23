@@ -35,17 +35,25 @@ const fs=require("node:fs");
    await p.reload();
    for(const stock of ["Pollock","Pacific cod","Northern rockfish","Dusky rockfish","Pacific ocean perch"]){
     await p.selectOption("#abc-stock",stock);
-    assert.equal(await p.locator("#abc-values tbody tr").count(),10);
+    assert.equal(await p.locator("#abc-values tbody tr").count(),14);
     await p.locator("#abc-controls button").first().click();
-    await p.getByText("Compare five GOA stocks",{exact:true}).click();
+    await p.getByText("Compare seven stocks",{exact:true}).click();
    }
-   for(const [mode,value] of [["five","108,150"],["fixed","109,860"]]){
+   for(const stock of ["Pacific+cod","Greenland+turbot"]){
+    await p.goto(url+"#view=species&area=bsai&stock="+stock+"&period=first&selection=seven");
+    await p.reload();
+    assert.equal(await p.locator("#abc-values tbody tr").count(),14);
+    await p.locator("#abc-controls button").first().click();
+    await p.getByText("Compare seven stocks",{exact:true}).click();
+    assert.ok((await p.locator("#abc-context").textContent()).includes("875 and 714"));
+   }
+   for(const [mode,value] of [["seven","108,150"],["fixed","109,860"]]){
     if(mode==="fixed") await p.getByText("Hold 2027 pollock catch fixed",{exact:true}).click();
     await p.reload();
     await p.locator("#abc-img").evaluate(i=>i.decode());
     assert.ok(p.url().includes("selection="+mode));
     const table=await p.locator("#abc-values").textContent();
-    for(const v of [value,"161,560","41,937","35,866","4,716"]) assert.ok(table.includes(v),v);
+    for(const v of [value,"161,560","41,937","35,866","4,716","123,787","118,299","1,166","952"]) assert.ok(table.includes(v),v);
     assert.ok(!table.includes("—"));
     assert.ok((await p.locator("#abc-context").textContent()).includes("+91 t"));
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

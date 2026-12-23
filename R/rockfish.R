@@ -267,25 +267,34 @@ rockfish_comparison <- function(path) {
   advice_rates <- ramp |>
     mutate(projak=if_else(stock=="Northern",.06217,projak),
            through_spawn=if_else(stock=="Northern",.06217,through_spawn))
-  five <- function(updated) {
+  east <- cod_grid(file.path(path,"../ebs-cod.csv"))[256,]
+  stopifnot(max(abs(east[c("first","second")]*1000-c(123787,118299)))<2)
+  bs <- read.csv(file.path(path,"../ramp/bsai.csv"))
+  stopifnot(nrow(bs)==4,all(bs$SSB_t<bs$B40_t),all(bs$timing_delta_t==0))
+  bs$rate <- c(east[c("firstF_ABC","secondF_ABC")],.14,.13)
+  seven <- function(updated) {
     rule <- if(updated) "natural_only_updated_history" else "natural_only_fixed_history"
     x <- filter(advice,case %in% c("through_spawn","both"))
     y <- filter(advice,case %in% c(rule,"both"))
     stopifnot(identical(x$stock,y$stock),identical(x$year,y$year),
               all(round(y$change_t)==c(6009,if(updated) 1929 else 3639,0,0)))
     z <- bind_rows(
-      tibble(stock=x$stock,year=x$year,through_spawn=x$F,natural_only=y$F,
+      tibble(stock=paste("GOA",x$stock),year=x$year,through_spawn=x$F,natural_only=y$F,
              reported_t=x$ABC_t,delta_t=round(y$change_t,3),
              trigger_spawn_t=x$trigger_t,trigger_natural_t=y$trigger_t,B40_t=x$B40_t),
       tibble(stock=rep(c("Northern","POP","Dusky"),each=2),year=rep(years,3),
              reported_t=c(4769,4716,36317,34693,5693,5411),delta_t=c(expected$delta,0,0,0,0),
              trigger_natural_t=c(expected$mean_natural_trigger,rep(NA_real_,4)),
              B40_t=c(31404,31404,rep(NA_real_,4))) |>
-        left_join(transmute(advice_rates,stock,year,through_spawn,natural_only=projak),by=c("stock","year"))
+        left_join(transmute(advice_rates,stock,year,through_spawn,natural_only=projak),by=c("stock","year")),
+      transmute(bs, stock,year,through_spawn=rate,natural_only=rate,
+                reported_t=model_max_t,delta_t=timing_delta_t,
+                trigger_spawn_t=SSB_t,trigger_natural_t=SSB_t,B40_t,
+                bsai_council_t=council_t,timing_basis)
     ) |>
       mutate(change_pct=100*(natural_only/through_spawn-1),
              pollock_history=if(updated) "Updated catch" else "Fixed catch")
-    stopifnot(nrow(z)==10,all(is.finite(z$change_pct)),all(z$change_pct>=0))
+    stopifnot(nrow(z)==14,all(is.finite(z$change_pct)),all(z$change_pct>=0))
     chart <- function(small) {
       g <- ggplot(z,aes(change_pct,factor(stock,levels=rev(unique(stock)))))+
         geom_segment(aes(x=0,xend=change_pct,yend=factor(stock,levels=rev(unique(stock)))),
@@ -299,6 +308,6 @@ rockfish_comparison <- function(path) {
     }
     list(rows=z,full=chart(FALSE),small=chart(TRUE))
   }
-  list(northernTiming=paired,five=five(TRUE),fixed=five(FALSE),compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
+  list(northernTiming=paired,seven=seven(TRUE),fixed=seven(FALSE),compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
        timing=list(rows=ramp,full=timing(FALSE),small=timing(TRUE)))
 }
