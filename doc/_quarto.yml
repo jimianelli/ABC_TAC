@@ -9,6 +9,7 @@ project:
     - abc-decomposition.qmd
     - stoplight_criteria_framework.qmd
     - rovellini-goa-oy-cap.qmd
+    - bsai-total-catch.qmd
   resources:
     - .nojekyll
   post-render:
@@ -28,4 +29,5 @@ website:
         text: Stoplight Framework
       - href: rovellini-goa-oy-cap.qmd
         text: GOA OY Cap
-
+      - href: bsai-total-catch.qmd
+        text: BSAI Catch

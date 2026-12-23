@@ -1,0 +1,48 @@
+---
+title: "BSAI total groundfish catch by year"
+author: "Council analysis workspace"
+date: "2026-09-24"
+lang: en
+format:
+  html:
+    toc: true
+    embed-resources: false
+---
+
+NOAA reported groundfish catch of **1,774,231 metric tons in the Bering Sea and Aleutian Islands (BSAI) in 2025**. The figure uses NOAA Alaska Region's annual totals for complete calendar years from 2013 through 2025, including Community Development Quota (CDQ) catch. Fishing continues in 2026, so the series ends with the complete 2025 year.
+
+![BSAI annual groundfish catch from NOAA CAR110 annual catch reports, including CDQ, through 31 December of each year. The species and fishing categories included follow each year's report; see the coverage notes below.](figures/bsai-total-catch-by-year.png){#fig-bsai-total-catch width=100% fig-alt="Annual reported BSAI groundfish catch, including CDQ. Catch reaches 1.952 million metric tons in 2016, falls to 1.607 million in 2022, and is 1.774 million in 2025. The vertical axis begins at zero."}
+
+[Download figure (SVG)](figures/bsai-total-catch-by-year.svg) · [Download annual data (CSV)](downloads/BSAI_total_catch_by_year.csv) · [Download results of data checks (JSON)](downloads/BSAI_total_catch_validation.json)
+
+## Source and coverage
+
+The [NOAA Fisheries catch and landings reports](https://www.fisheries.noaa.gov/alaska/commercial-fishing/fisheries-catch-and-landings-reports-alaska) include BSAI Annual Catch Report with CDQ files for 2013 onward. Each annual value comes from the **Total Catch** column in the report's **Total** row. NOAA gives these weights in metric tons. The 2025 source is [the report through 31 December 2025](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2025.html), run on January 29, 2026. Revision dates vary by year; the downloadable data give each report's date.
+
+The totals cover the groundfish categories in each annual report. Squid is included through 2018, and sculpin through 2020. NOAA reports their catches separately as ecosystem components from 2019 and 2021, respectively. The species included in the total therefore change across years. Catch from crab, salmon, and halibut fisheries appears in separate records.
+
+The project's `Catch1991-2025.csv` file contains Eastern Bering Sea (EBS) pollock catch. This page gives the broader BSAI groundfish total. The [main analysis](index.qmd#bsai-totals-by-year) contains annual total allowable catch (TAC), acceptable biological catch (ABC), and overfishing limit (OFL) values.
+
+## Annual values
+
+{{< include _bsai-total-catch-table.qmd >}}
+
+## Rebuild the report and check the data
+
+Run these commands from the `ABC_TAC` folder:
+
+```bash
+# Rebuild from retained NOAA source snapshots (offline).
+python3 scripts/build_bsai_total_catch.py
+Rscript R/plot_bsai_total_catch.R
+quarto render doc/bsai-total-catch.qmd --to html
+
+# Explicitly refresh the NOAA snapshots before rebuilding, when required.
+python3 scripts/build_bsai_total_catch.py --refresh
+```
+
+The script checks that each report covers the year through 31 December, uses metric tons, includes CDQ catch, has one overall total, and lists each area and fishing category only once. It also checks that every year from 2013 through 2025 is present. It compares the published total with the sum of the individual catches shown in the report. Differences range from −3 to +4 metric tons, consistent with rounding each row to whole tons. The annual series uses the published total.
+
+The downloadable CSV records source links, report dates, download times, and file checksums (SHA-256 values used to detect changes to the source files). Saved copies of the NOAA web reports and a file listing their sources and download dates are in `data/source/bsai-annual-catch/`.
+
+This report describes catch. Existing harvest advice and assessment assumptions remain in place. The figure has a caption and a text description for screen readers, and the annual values are available in a table and CSV. Formal screen-reader testing and a review against Section 508 accessibility requirements remain to be completed.

@@ -3,7 +3,7 @@ const {chromium} = require("playwright");
 const assert = require("node:assert/strict");
 const {readFileSync} = require("node:fs");
 const {pathToFileURL} = require("node:url");
-const html = process.argv[2] || "doc/abc-decomposition.html";
+const html = process.argv[2] || "doc/_site/abc-decomposition.html";
 const snap = process.env.ABC_PREVIEW_DIR;
 const expected = {first:"−520.2", second:"−67.9", adjacent:"−139.3", y2027:"+95.8", y2028:"+233.2"};
 const reported = {bsai1:"−666,847", bsai2:"−210,549", goa1:"−22,949", goa2:"−30,285"};
@@ -38,9 +38,11 @@ async function check() {
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), text+" overflow");
     };
     await shot("start");
-    await view("species");
+    // The page opens on the GOA pollock factor breakdown.
+    await picture(12,"W/C/WYK");
+    await p.click("#goa-back");
     assert((await p.innerText(".net strong")).includes("−29,520"));
-    await p.click("#abc-controls button");
+    await p.click('#abc-controls button:text-is("Seven-factor breakdown")');
     await picture(12,"W/C/WYK");
     assert((await p.innerText("#abc-insight")).includes("−29.520"));
     await p.selectOption("#abc-period","second");
@@ -88,8 +90,10 @@ async function check() {
     await p.selectOption("#abc-period","first");
     for(const east of [false,true]){
       await p.selectOption("#abc-area",east?"bsai":"goa");
+      // Choosing a stock opens its factor breakdown. Check the round trip through reported totals.
       await p.selectOption("#abc-stock","Pacific cod");
-      await p.click("#abc-controls button:first-of-type");
+      await p.click("#goa-back");
+      await p.click('#abc-controls button:text-is("Eight-factor breakdown")');
       for (const h of ["first","second"]) {
         await p.selectOption("#abc-period",h);
         for(const key of ["waterfall","impact","ramp","ages"]) {
@@ -153,11 +157,20 @@ async function check() {
       const stocks = await p.locator("#abc-stock option").allTextContents();
       assert.equal(stocks.length,22);
       for (const stock of stocks) {
-        await p.selectOption("#abc-stock",stock);
         for (const period of ["first","second","adjacent"]) {
+          // Stocks with a breakdown open on it. Reported totals are one click back.
+          const reportedTotals = async () => {
+            const back = p.locator('#abc-controls button:text-is("← Reported totals")');
+            if (stock==="EBS pollock") await view("species");
+            else if (await back.count()) await back.click();
+          };
+          await p.selectOption("#abc-stock",stock);
+          await reportedTotals();
           await p.selectOption("#abc-period",period);
+          await reportedTotals();
           await picture(2,stock);
-          assert((await p.innerText("#abc-insight")).includes("Gap effect"));
+          const turbot = area==="bsai" && stock==="Greenland turbot";
+          assert((await p.innerText("#abc-insight")).includes(turbot ? "Maximum ABC fell" : "Gap effect"));
         }
       }
     }

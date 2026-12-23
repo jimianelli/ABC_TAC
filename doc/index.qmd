@@ -26,6 +26,9 @@ The projection study below uses its original study periods (BSAI through 2026 an
 :::
 
 ```{r}
+#| label: setup
+#| include: false
+
 library(here)
 library(tidyverse)
 library(scales)
@@ -41,6 +44,7 @@ data_root <- if (file.exists(file.path("..", "data", "BSAI_OFL_ABC_TAC.csv"))) {
 
 df <- read_csv(file.path(data_root, "BSAI_OFL_ABC_TAC.csv"), show_col_types = FALSE)
 ebs_pollock_catch <- read_csv(file.path(data_root, "Catch1991-2025.csv"), show_col_types = FALSE)
+ebs_pollock_biomass <- read_csv(file.path(data_root, "EBS_pollock_biomass.csv"), show_col_types = FALSE)
 
 # Preserve the projection study's sample as the annual data are extended.
 goaraw <- read_csv(file.path(data_root, "GOA_OFL_ABC_TAC_specs.csv"), show_col_types = FALSE) %>%
@@ -94,6 +98,22 @@ goaOY <- goaraw %>%
     TAC = sum(TAC, na.rm = TRUE),
     .groups = "drop"
   )
+
+spec_table <- bind_rows(
+  dfOY %>%
+    filter(lag == 1) %>%
+    mutate(FMP = "BSAI"),
+  goaOY %>%
+    filter(lag == 1) %>%
+    mutate(FMP = "GOA")
+) %>%
+  mutate(
+    across(c(OFL, ABC, TAC), ~na_if(.x, 0)),
+    across(c(OFL, ABC, TAC), ~round(.x, 0)),
+    Species = as.character(Species)
+  ) %>%
+  select(FMP, Year, Species, OFL, ABC, TAC) %>%
+  arrange(FMP, desc(Year), Species)
 
 goa_main_spp <- goaOY %>%
   filter(lag == 1) %>%
@@ -217,6 +237,239 @@ species_abc_adv <- sum(comp_by_species$mean_abc_model < comp_by_species$mean_abc
 species_tac_adv <- sum(comp_by_species$mean_tac_model < comp_by_species$mean_tac_roll, na.rm = TRUE)
 ```
 
+```{r}
+#| label: interactive-spec-table
+#| results: asis
+#| echo: false
+
+escape_html <- function(x) {
+  x <- as.character(x)
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  x <- gsub(">", "&gt;", x, fixed = TRUE)
+  x <- gsub('"', "&quot;", x, fixed = TRUE)
+  x
+}
+
+fmt_number <- function(x) {
+  ifelse(is.na(x), "", scales::comma(x, accuracy = 1))
+}
+
+spec_rows <- spec_table %>%
+  mutate(
+    Year = as.integer(Year),
+    OFL_label = fmt_number(OFL),
+    ABC_label = fmt_number(ABC),
+    TAC_label = fmt_number(TAC)
+  )
+
+row_html <- pmap_chr(
+  spec_rows,
+  \(FMP, Year, Species, OFL, ABC, TAC, OFL_label, ABC_label, TAC_label) {
+    paste0(
+      '<tr data-fmp="', escape_html(FMP), '">',
+      '<td>', escape_html(FMP), '</td>',
+      '<td data-sort="', Year, '">', Year, '</td>',
+      '<td>', escape_html(Species), '</td>',
+      '<td class="num" data-sort="', if_else(is.na(OFL), -Inf, OFL), '">', OFL_label, '</td>',
+      '<td class="num" data-sort="', if_else(is.na(ABC), -Inf, ABC), '">', ABC_label, '</td>',
+      '<td class="num" data-sort="', if_else(is.na(TAC), -Inf, TAC), '">', TAC_label, '</td>',
+      '</tr>'
+    )
+  }
+)
+
+# A raw HTML block stops Pandoc from reading the indented markup as code.
+fence <- strrep("`", 3)
+cat(paste0("\n", fence, "{=html}"))
+cat('
+<style>
+.spec-app {
+  border: 1px solid #d7dee8;
+  border-radius: 8px;
+  margin: 0 0 2rem;
+  overflow: hidden;
+}
+.spec-controls {
+  align-items: end;
+  background: #f7f9fc;
+  border-bottom: 1px solid #d7dee8;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(10rem, 14rem) minmax(14rem, 1fr);
+  padding: 1rem;
+}
+.spec-control label {
+  color: #4b5563;
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+  text-transform: uppercase;
+}
+.spec-control select,
+.spec-control input {
+  border: 1px solid #b8c2d1;
+  border-radius: 6px;
+  font: inherit;
+  padding: 0.45rem 0.55rem;
+  width: 100%;
+}
+.spec-meta {
+  color: #4b5563;
+  font-size: 0.9rem;
+  padding: 0.65rem 1rem;
+}
+.spec-table-wrap {
+  max-height: 38rem;
+  overflow: auto;
+}
+#spec-table {
+  border-collapse: collapse;
+  margin: 0;
+  width: 100%;
+}
+#spec-table th {
+  background: #27364a;
+  color: white;
+  cursor: pointer;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+  z-index: 1;
+}
+#spec-table th,
+#spec-table td {
+  border-bottom: 1px solid #e4e9f0;
+  padding: 0.5rem 0.65rem;
+}
+#spec-table tbody tr:nth-child(even) {
+  background: #fafbfe;
+}
+#spec-table .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@media (max-width: 650px) {
+  .spec-controls {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<div class="spec-app" id="spec-app">
+  <div class="spec-controls">
+    <div class="spec-control">
+      <label for="spec-fmp-filter">FMP</label>
+      <select id="spec-fmp-filter">
+        <option value="both">BSAI and GOA</option>
+        <option value="BSAI">BSAI</option>
+        <option value="GOA">GOA</option>
+      </select>
+    </div>
+    <div class="spec-control">
+      <label for="spec-search">Search</label>
+      <input id="spec-search" type="search" placeholder="Species or year">
+    </div>
+  </div>
+  <div class="spec-meta" id="spec-meta"></div>
+  <div class="spec-table-wrap">
+    <table id="spec-table">
+      <thead>
+        <tr>
+          <th data-type="text">FMP</th>
+          <th data-type="number">Year</th>
+          <th data-type="text">Species</th>
+          <th data-type="number">OFL</th>
+          <th data-type="number">ABC</th>
+          <th data-type="number">TAC</th>
+        </tr>
+      </thead>
+      <tbody>
+')
+
+cat(paste(row_html, collapse = "\n"))
+
+cat('
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function () {
+  const app = document.getElementById("spec-app");
+  if (!app) return;
+  const fmpFilter = document.getElementById("spec-fmp-filter");
+  const search = document.getElementById("spec-search");
+  const table = document.getElementById("spec-table");
+  const tbody = table.querySelector("tbody");
+  const meta = document.getElementById("spec-meta");
+  const rows = Array.from(tbody.querySelectorAll("tr"));
+  let sortColumn = 1;
+  let sortDirection = -1;
+
+  function rowMatches(row) {
+    const fmp = fmpFilter.value;
+    const query = search.value.trim().toLowerCase();
+    const fmpMatch = fmp === "both" || row.dataset.fmp === fmp;
+    const queryMatch = query === "" || row.textContent.toLowerCase().includes(query);
+    return fmpMatch && queryMatch;
+  }
+
+  function sortValue(row, index, type) {
+    const cell = row.children[index];
+    if (type === "number") {
+      const raw = Number(cell.dataset.sort);
+      return Number.isFinite(raw) ? raw : Number.NEGATIVE_INFINITY;
+    }
+    return cell.textContent.toLowerCase();
+  }
+
+  function render() {
+    const headers = Array.from(table.querySelectorAll("th"));
+    const type = headers[sortColumn].dataset.type;
+    const visible = rows.filter(rowMatches).sort((a, b) => {
+      const av = sortValue(a, sortColumn, type);
+      const bv = sortValue(b, sortColumn, type);
+      if (av < bv) return -1 * sortDirection;
+      if (av > bv) return 1 * sortDirection;
+      return 0;
+    });
+    rows.forEach(row => row.remove());
+    visible.forEach(row => {
+      row.style.display = "";
+      tbody.appendChild(row);
+    });
+    rows.filter(row => !rowMatches(row)).forEach(row => {
+      row.style.display = "none";
+      tbody.appendChild(row);
+    });
+    meta.textContent = visible.length.toLocaleString() + " of " + rows.length.toLocaleString() + " rows shown. Values are metric tons; rows use final lag-1 OY records.";
+  }
+
+  table.querySelectorAll("th").forEach((header, index) => {
+    header.addEventListener("click", () => {
+      if (sortColumn === index) {
+        sortDirection *= -1;
+      } else {
+        sortColumn = index;
+        sortDirection = header.dataset.type === "number" ? -1 : 1;
+      }
+      render();
+    });
+  });
+
+  fmpFilter.addEventListener("change", render);
+  search.addEventListener("input", render);
+  render();
+})();
+</script>
+')
+cat(paste0(fence, "\n"))
+```
+
 # Introduction
 
 Annual ABC and TAC decisions in the Bering Sea and Aleutian Islands (BSAI) groundfish fisheries set the management ceilings that balance conservation, stability, and economic planning. Multi-year advice provides predictable expectations, but it is built on forecasts that can change as new data arrive, which can create abrupt revisions in advice.
@@ -290,6 +543,8 @@ where $\alpha_i$ is the stock-specific intercept for species $i$, $\beta_i$ is t
 
 Here we show simple annual BSAI totals for TAC, ABC, and OFL (lag 1, OY = 1), summed across species.
 
+The [BSAI total groundfish catch report](bsai-total-catch.qmd) adds complete-year realized catch for 2013–2025, including CDQ, with the annual figure, source data, and validation notes. The catch overlay below represents EBS pollock only.
+
 ```{r}
 #| label: fig-bsai-totals
 #| fig-cap: "BSAI totals by year (sum across species): TAC, ABC, and OFL, with EBS pollock catch overlaid from 1991-2025."
@@ -330,6 +585,8 @@ ggplot(plot_bsai, aes(x = Year, y = value / 1000, color = Measure)) +
 
 Pollock provides a clear example of how ABC, OFL, and TAC move together over time (see @fig-pollock-ts).
 OFL generally sits above ABC, and TAC sits below ABC.
+Relative to total biomass, both ABC and realized catch remain well below the stock-wide biomass estimate (see @fig-pollock-biomass-ratio).
+The same comparison on absolute scales is shown in @fig-pollock-biomass-absolute.
 
 ```{r}
 #| label: fig-pollock-ts
@@ -344,6 +601,65 @@ ggplot(pollock_ts, aes(x = Year, y = value / 1000, color = Measure)) +
   scale_y_continuous(labels = comma) +
   scale_color_brewer(palette = "Dark2") +
   labs(x = NULL, y = "thousand t", color = NULL)
+```
+
+```{r}
+#| label: fig-pollock-biomass-ratio
+#| fig-cap: "BSAI Pollock ABC and catch relative to total biomass."
+pollock_biomass_ratio <- dfOY %>%
+  filter(lag == 1, Species == "Pollock") %>%
+  group_by(Year) %>%
+  summarise(ABC = sum(ABC, na.rm = TRUE), .groups = "drop") %>%
+  left_join(ebs_pollock_catch, by = "Year") %>%
+  left_join(ebs_pollock_biomass %>% select(Year, Biomass), by = "Year") %>%
+  mutate(
+    ABC = na_if(ABC, 0),
+    abc_share = ABC / (Biomass * 1000),
+    catch_share = Catch / (Biomass * 1000)
+  ) %>%
+  select(Year, abc_share, catch_share) %>%
+  pivot_longer(
+    cols = c(abc_share, catch_share),
+    names_to = "Measure",
+    values_to = "value"
+  ) %>%
+  mutate(Measure = recode(Measure, abc_share = "ABC / Biomass", catch_share = "Catch / Biomass"))
+
+ggplot(pollock_biomass_ratio, aes(x = Year, y = value, color = Measure)) +
+  geom_line(linewidth = 1) +
+  scale_y_continuous(labels = percent, limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
+  scale_color_brewer(palette = "Set1") +
+  labs(x = NULL, y = "share of biomass", color = NULL) +
+  theme(legend.position = "top")
+```
+
+```{r}
+#| label: fig-pollock-biomass-absolute
+#| fig-cap: "BSAI Pollock biomass, ABC, and catch on absolute scales."
+pollock_biomass_absolute <- dfOY %>%
+  filter(lag == 1, Species == "Pollock") %>%
+  group_by(Year) %>%
+  summarise(ABC = sum(ABC, na.rm = TRUE), .groups = "drop") %>%
+  left_join(ebs_pollock_catch, by = "Year") %>%
+  left_join(ebs_pollock_biomass %>% select(Year, Biomass), by = "Year") %>%
+  mutate(ABC = na_if(ABC, 0)) %>%
+  select(Year, Biomass, ABC, Catch) %>%
+  pivot_longer(
+    cols = c(Biomass, ABC, Catch),
+    names_to = "Measure",
+    values_to = "value"
+  ) %>%
+  mutate(
+    Measure = recode(Measure, Biomass = "Biomass", ABC = "ABC", Catch = "Catch"),
+    Measure = factor(Measure, levels = c("Biomass", "ABC", "Catch"))
+  )
+
+ggplot(pollock_biomass_absolute, aes(x = Year, y = value / 1000, color = Measure)) +
+  geom_line(linewidth = 1) +
+  scale_y_continuous(labels = comma, limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
+  scale_color_brewer(palette = "Dark2") +
+  labs(x = NULL, y = "thousand t", color = NULL) +
+  theme(legend.position = "top")
 ```
 
 ### GOA totals by year

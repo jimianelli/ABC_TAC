@@ -20,3 +20,4 @@
 # Editor / local tooling
 .vscode/
 doc/.claude/
+node_modules/

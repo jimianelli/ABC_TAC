@@ -61,3 +61,16 @@ specs |>
                 Species == "Pacific cod", Area == "Total", Year >= 2020) |>
   dplyr::arrange(Year)
 ```
+
+## BSAI total catch, 2013 through 2025
+
+`BSAI_total_catch_by_year.csv` contains the published Total Catch value from the Total row in NOAA Alaska Region CAR110 BSAI Annual Catch Report with CDQ files, in metric tons. Each report covers the year through December 31. The file includes year, catch, cutoff date, CDQ coverage, report date, source link, download time, and a file checksum (a SHA-256 value used to detect changes to the source file).
+
+- Source index: <https://www.fisheries.noaa.gov/alaska/commercial-fishing/fisheries-catch-and-landings-reports-alaska>
+- Source URL pattern: `https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq{year}.html`
+- Saved NOAA web reports (stored as `.html.txt`) and their source details: `source/bsai-annual-catch/`
+- Script for reading the reports: `../scripts/build_bsai_total_catch.py`; add `--refresh` to download current copies.
+- Data checks: `BSAI_total_catch_validation.json`. The annual series uses the published total once. The script checks it against the sum of catches listed by area and fishing category. Sums of the rounded rows differ from the published totals by at most 4 metric tons.
+- Figure script: `../R/plot_bsai_total_catch.R` (base R only).
+
+The totals cover the groundfish categories in each annual report: squid is present through 2018 and sculpin through 2020. The species included therefore change across years. NOAA reports catches of ecosystem components separately; crab, salmon, and halibut fisheries also require separate records. NOAA can revise its catch reports after the calendar year ends. The series covers complete years through 2025; fishing continues in 2026. `Catch1991-2025.csv` contains the separate EBS pollock series.

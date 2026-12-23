@@ -79,7 +79,7 @@ unverified. The replay follows the traced historical input file.
 ## Gulf of Alaska pollock
 
 The separate GOA replay uses rounded W/C/WYK tables from the December 2024
-SAFE chapter (1.22 and 1.26) and November 2026 Plan Team draft (1.23 and
+SAFE chapter (1.22 and 1.26) and November 2026 SAFE chapter (1.23 and
 1.27), plus the SPR rate tables and status summaries. The original full
 precision SPM handoffs and simulation draws were unavailable.
 

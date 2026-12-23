@@ -2,10 +2,10 @@
 
 **[Explore ABC changes between the 2024 and 2026 assessments](https://jimianelli.github.io/ABC_TAC/abc-decomposition.html)**
 
-Compare eastern Bering Sea pollock maximum ABC by input or fish age. Switch assumptions, compare forecast horizons, or extend the 2024 inputs to the same fishing year. The extended projections are hypothetical. A separate view sums reported ABC changes by stock for each region.
+Choose a stock in the Bering Sea and Aleutian Islands or Gulf of Alaska to see what changed its ABC. Pollock, Pacific cod, Pacific ocean perch, northern rockfish and yellowfin sole have factor or model breakdowns. Other stocks show reported limits. Further views cover eastern Bering Sea pollock by age, regional totals and Tier 3 timing.
 
 - [Projection assumptions and numerical checks](data/abc-decomposition/README.md)
-- Run `Rscript tests/check-abc.R` to verify the five comparisons and regional totals. Rebuild the regional input with `Rscript scripts/refresh-abc-stocks.R .` from the repository root.
+- Run `Rscript tests/check-abc.R` to verify the calculations, or [all tests](#tests). Rebuild the regional input with `Rscript scripts/refresh-abc-stocks.R .` from the repository root.
 - Render with `quarto render doc/abc-decomposition.qmd --to html`. The page embeds the ggplot2 SVGs and data. The browser controls work offline.
 
 **[Explore TAC, ABC and OFL time series, 1986–2028](https://jimianelli.github.io/ABC_TAC/time-series.html)**
@@ -23,10 +23,12 @@ Annual specifications cover 1986–2026. **2027 and 2028 are Council recommendat
 ## Repository Structure
 
 - `doc/` — Quarto website source (rendered outputs are *generated*, not committed)
+  - `abc-decomposition.qmd` — Interactive ABC changes between the 2024 and 2026 assessments, with `abc-decomposition.js` and `.css`
   - `time-series.qmd` — Interactive chart, table and downloads built with `R/harvest_series.R`
   - `index.qmd` — Main BSAI analysis (interannual variability, two-year projections, DSEM)
   - `stoplight_criteria_framework.qmd` — Stoplight test framework for multispecies model ensemble inclusion
   - `rovellini-goa-oy-cap.qmd` — Technical note on rescaling GOA projected catch to meet OY cap
+  - `bsai-total-catch.qmd` — Annual BSAI total groundfish catch, including CDQ, 2013–2025; figure and data table
   - `ref.bib`, `references.bib` — Bibliographies
 - `R/` — Exploratory R scripts for data analysis and visualization
 - `data/` — Source data files:
@@ -41,7 +43,20 @@ Annual specifications cover 1986–2026. **2027 and 2028 are Council recommendat
 
 ## Publishing
 
-The site renders automatically via GitHub Actions on push to `main` and deploys to GitHub Pages. To render locally:
+### BSAI total catch
+
+The [BSAI catch page](doc/bsai-total-catch.qmd) uses the published total from each NOAA CAR110 annual report with CDQ, for 2013 through 2025. Species coverage changes across years. See [the data notes](data/README.md#bsai-total-catch-2013-through-2025). Rebuild the data, checks and figures from the saved reports:
+
+```bash
+python3 scripts/build_bsai_total_catch.py
+Rscript R/plot_bsai_total_catch.R
+```
+
+Add `--refresh` to the first command to download the current NOAA reports.
+
+### Website
+
+Each push to `main` renders the site, runs every check in `tests/`, and deploys to GitHub Pages only if they pass. Pull requests run the same render and checks without deploying. To render locally:
 
 ```bash
 cd doc
@@ -54,6 +69,18 @@ This produces the full website in `doc/_site/`. To render a single page:
 cd doc
 quarto render index.qmd
 ```
+
+## Tests
+
+After rendering, run all checks from the repository root:
+
+```bash
+npm install --no-save playwright
+npx playwright install chromium
+bash tests/run-all.sh
+```
+
+`check-abc.R` and `check-rockfish.R` test the calculations. The `check-*.cjs` files open the rendered ABC page in Chromium and test its controls, charts and downloads. Set `CHROMIUM_PATH` to use an installed browser.
 
 ## Key Analysis Components (`index.qmd`)
 

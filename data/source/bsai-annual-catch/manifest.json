@@ -1,0 +1,67 @@
+{
+  "2013": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2013.html",
+    "Retrieved_utc": "2026-09-24T20:34:50+00:00",
+    "Source_sha256": "dceb177016c8783e1a1d245c02c581c3c6cc746fbb96e14f70e62ce2bf72f870"
+  },
+  "2014": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2014.html",
+    "Retrieved_utc": "2026-09-24T20:34:51+00:00",
+    "Source_sha256": "497b8f1da9bf4e540ae879d7cc97617dd4e8c469d8daffa8bf9821a258a9189d"
+  },
+  "2015": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2015.html",
+    "Retrieved_utc": "2026-09-24T20:34:52+00:00",
+    "Source_sha256": "88d2933f05180a9559dd1d6abaec76d8740415f2803814fbfd9df1aa6ccc3b3d"
+  },
+  "2016": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2016.html",
+    "Retrieved_utc": "2026-09-24T20:34:53+00:00",
+    "Source_sha256": "70041fe8108e48502c7b334490a2e96b4bac072cab2d38c482c6cb0660b0365b"
+  },
+  "2017": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2017.html",
+    "Retrieved_utc": "2026-09-24T20:34:54+00:00",
+    "Source_sha256": "5c48cbc7d35a00343eb33fe7fcb9b0038860a56351ada704ed7e3d3dd4f1204e"
+  },
+  "2018": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2018.html",
+    "Retrieved_utc": "2026-09-24T20:34:55+00:00",
+    "Source_sha256": "923a2f3fcfbb39998dfd0389e389bb2f8341c0aa0824a022d1b4205e8373a65f"
+  },
+  "2019": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2019.html",
+    "Retrieved_utc": "2026-09-24T20:34:55+00:00",
+    "Source_sha256": "98aea50f5c8a4d3bf5fe96cbf60c75e6be8a23e0c309232f57069a8648424a7a"
+  },
+  "2020": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2020.html",
+    "Retrieved_utc": "2026-09-24T20:34:56+00:00",
+    "Source_sha256": "cf84c6ebf4003ab109eb5fe83586b25f06bd79eed61cc8dfd119ca1900b4b829"
+  },
+  "2021": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2021.html",
+    "Retrieved_utc": "2026-09-24T20:34:56+00:00",
+    "Source_sha256": "865c717d1d4eef6dc94f248563e44a129222dec931dc70be4c27189c3c11b0a8"
+  },
+  "2022": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2022.html",
+    "Retrieved_utc": "2026-09-24T20:34:56+00:00",
+    "Source_sha256": "5fda3d7f4c04272f7e0d0608104efe079120d5cb03370fe5e495a31d07616d57"
+  },
+  "2023": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2023.html",
+    "Retrieved_utc": "2026-09-24T20:34:57+00:00",
+    "Source_sha256": "c035de81756ab4abbaea07c2730beb8b40120ec17246458e432606cd2242515c"
+  },
+  "2024": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2024.html",
+    "Retrieved_utc": "2026-09-24T20:34:57+00:00",
+    "Source_sha256": "9fb6750a4b14114a7ece6cd4793d3bc8d9fd9ed8e3f3379a13030ea87ed90ae1"
+  },
+  "2025": {
+    "SourceURL": "https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2025.html",
+    "Retrieved_utc": "2026-09-24T20:34:58+00:00",
+    "Source_sha256": "48213466b39706a8d351e8dcf4be1dd8e936574b2b7f7435160867312d287a2e"
+  }
+}

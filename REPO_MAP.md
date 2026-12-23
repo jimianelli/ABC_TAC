@@ -1,55 +1,21 @@
-# REPO_MAP.md
+# Repository map
 
-## Repo
-- Name: `ABC_TAC`
-- Purpose: Evaluate BSAI ABC/TAC projection performance (two-year projections vs final values, plus rollover baseline), with Quarto-based reporting.
+`ABC_TAC` holds the source for the [ABC TAC Analyses site](https://jimianelli.github.io/ABC_TAC/). See [README.md](README.md) for commands and data notes.
 
-## Top-level Structure
-- `.github/workflows/publish.yml` — CI pipeline to render and deploy HTML to GitHub Pages
-- `doc/` — main Quarto analysis/report sources
-- `data/` — input datasets (BSAI + GOA CSVs)
-- `R/` — helper/exploratory R scripts
-- `README.md` — project overview and run instructions
+## Pages
 
-## Primary Execution Path (CI + Local)
-1. Read data from:
-   - `data/BSAI_OFL_ABC_TAC.csv`
-   - `data/GOA_OFL_ABC_TAC.csv`
-2. Render report:
-   - `doc/index.qmd`
-3. Output:
-   - HTML report (CI renders HTML and deploys Pages artifact from `doc/`)
+| Page source (`doc/`) | Main code | Main data (`data/`) |
+|---|---|---|
+| `index.qmd` | in the page | `BSAI_OFL_ABC_TAC.csv`, `GOA_OFL_ABC_TAC_specs.csv`, `Catch1991-2025.csv`, `EBS_pollock_biomass.csv` |
+| `time-series.qmd` | `R/harvest_series.R`, `doc/time-series.js` | the two specification files and `council-table1-2027-2028.csv` |
+| `abc-decomposition.qmd` | `R/abc_*.R`, `R/goa_abc.R`, `R/cod_*.R`, `R/rockfish.R`, `doc/abc-decomposition.js` | `abc-stocks.csv`, `abc-decomposition/` |
+| `bsai-total-catch.qmd` | `scripts/build_bsai_total_catch.py`, `R/plot_bsai_total_catch.R` | `BSAI_total_catch_by_year.csv`, `source/bsai-annual-catch/` |
+| `stoplight_criteria_framework.qmd`, `rovellini-goa-oy-cap.qmd` | in the page | none |
 
-## Key Files and Roles
-- `doc/index.qmd`
-  - Main analysis pipeline and narrative
-  - Includes metrics: CV, projection deltas, rollover comparison, regression sections, DSEM section
-- `doc/ref.bib`
-  - Bibliography for the Quarto report
-- `R/munge_goa_harvest_specs.R`
-  - Converts GOA Excel harvest specs into long-format CSV (`data/GOA_OFL_ABC_TAC.csv`)
-- `R/Specs_ABC_TAC.R`
-  - Exploratory/legacy script with ad hoc plotting and summaries
+## Other folders
 
-## Build / Repro Commands
-From repo root:
-```bash
-quarto render doc/index.qmd
-```
+- `scripts/` — scripts that extract or rebuild source data. The site render does not run them.
+- `tests/` — R calculation checks and browser tests. `tests/run-all.sh` runs them all.
+- `.github/workflows/publish.yml` — renders the site and runs the tests on pull requests and pushes to `main`. Pushes to `main` then deploy.
 
-## CI Workflow Summary
-From `.github/workflows/publish.yml`:
-- Setup R + package dependencies
-- Setup Quarto
-- `cd doc && quarto render index.qmd --to html`
-- Upload/deploy to GitHub Pages
-
-## Required Inputs for Reproducible Main Report
-- `doc/index.qmd`
-- `doc/ref.bib`
-- `data/BSAI_OFL_ABC_TAC.csv`
-- `data/GOA_OFL_ABC_TAC.csv`
-
-## Notes
-- Rendered `.html`/`.pdf` are gitignored.
-- Repo is analysis-report oriented (not an R package layout).
+Rendered HTML and PDF files are not committed.

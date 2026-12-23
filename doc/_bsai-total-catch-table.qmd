@@ -1,0 +1,15 @@
+| Year | Total catch (metric tons) | NOAA source |
+|---:|---:|:---|
+| 2013 | 1,910,348 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2013.html) |
+| 2014 | 1,916,518 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2014.html) |
+| 2015 | 1,906,559 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2015.html) |
+| 2016 | 1,952,403 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2016.html) |
+| 2017 | 1,950,953 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2017.html) |
+| 2018 | 1,947,301 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2018.html) |
+| 2019 | 1,938,631 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2019.html) |
+| 2020 | 1,875,089 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2020.html) |
+| 2021 | 1,795,322 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2021.html) |
+| 2022 | 1,606,802 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2022.html) |
+| 2023 | 1,776,452 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2023.html) |
+| 2024 | 1,762,675 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2024.html) |
+| 2025 | 1,774,231 | [Annual report](https://www.fisheries.noaa.gov/sites/default/files/akro/car110_bsai_with_cdq2025.html) |
