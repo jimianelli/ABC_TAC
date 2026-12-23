@@ -201,3 +201,62 @@ northern_methods <- function(path) {
        inferred=map(set_names(periods),make,common=FALSE),
        common=map(set_names(periods),make,common=TRUE),implied=implied)
 }
+
+rockfish_comparison <- function(path) {
+  pop <- read.csv(file.path(path,"pop-results.csv"))
+  dusk <- read.csv(file.path(path,"dusky-results.csv"))
+  north <- read.csv(file.path(path,"../northern/runs.csv")) |>
+    filter(engine=="projak", F40==0.06217)
+  years <- 2027:2028
+  pair <- function(stock,reported,f40,age,mixed) {
+    stopifnot(all(age$year==years),all(mixed$year==years))
+    tibble(stock,year=years,reported,F40=f40,age=.env$age$ABC,mixed=.env$mixed$ABC,
+           age_ssb=.env$age$SSB,mixed_ssb=.env$mixed$SSB)
+  }
+  p <- filter(pop,scenario==2,year %in% years)
+  d <- filter(dusk,year %in% years)
+  abc <- bind_rows(
+    pair("POP",c(36317,34693),.0921,filter(p,method=="projak"),filter(p,method=="mixed")),
+    pair("Dusky",c(5693,5411),.0902906,filter(d,method=="age"),filter(d,method=="mixed")),
+    pair("Northern",c(4769,4716),.06217,filter(north,selection=="Age-specific"),filter(north,selection=="Mixed")))
+  stopifnot(all(abs(abc$age[1:4]-abc$reported[1:4])<28),all(d[d$method=="age","below"]==0))
+  draw <- function(plot,small) abc_svg(plot+abc_theme()+
+      theme(legend.position="bottom",legend.title=element_blank(),
+            strip.text=element_text(face="bold")),if(small) 5.3 else 8.6,5.2)
+  select <- function(small) {
+    x <- pivot_longer(abc,c(age,mixed),names_to="rule",values_to="abc") |>
+      mutate(gap=100*(abc/reported-1))
+    g <- ggplot(x,aes(gap,factor(year),colour=rule))+
+      geom_vline(xintercept=0,colour="#788d96")+
+      geom_line(aes(group=year),orientation="y",colour="#abbcc2",linewidth=1.1)+
+      geom_point(size=3.3)+facet_wrap(~stock,ncol=1)+
+      scale_colour_manual(values=c(age=abc_up,mixed=abc_down),labels=c("Age-specific","Mixed"))+
+      labs(x="ABC difference from reported (%)",y=NULL)
+    draw(g,small)
+  }
+  f <- read.table(file.path(path,"popf.txt"))
+  a <- filter(pop,scenario==1,year>=2027,method=="projak")
+  b <- filter(pop,scenario==1,year>=2027,method=="spawn_timing")
+  nr <- read.csv(file.path(path,"../northern/ramp.csv"))
+  stopifnot(all(a$year==f$V1[-1]),identical(a$year,b$year),all(a$F[1:2]==b$F[1:2]),
+            all(round(tail(a$F,3),4)==tail(f$V2,3)))
+  ramp <- bind_rows(
+    tibble(stock="POP",year=a$year,reported=f$V2[-1],projak=a$F,through_spawn=b$F,
+           abc_projak=a$ABC,abc_spawn=b$ABC,share_projak=a$below,share_spawn=b$below),
+    transmute(nr,stock="Northern",year,reported=F,projak=F_before_fishing,through_spawn=F_using_reported_ssb),
+    tibble(stock="Dusky",year=years,projak=.0902906,through_spawn=.0902906))
+  timing <- function(small) {
+    x <- filter(ramp,stock!="Dusky")
+    g <- ggplot(x,aes(year))+
+      geom_line(aes(y=through_spawn,colour="Through spawn"),linewidth=1.1)+
+      geom_line(aes(y=projak,colour="projak"),linewidth=1)+
+      geom_point(aes(y=reported,colour="Reported"),shape=1,size=2.6)+
+      facet_wrap(~stock,ncol=1,scales="free_y")+
+      scale_x_continuous(breaks=seq(2027,2039,3))+
+      scale_colour_manual(values=c(projak=abc_up,Reported=abc_ink,"Through spawn"=abc_down))+
+      labs(x=NULL,y="Maximum F")
+    draw(g,small)
+  }
+  list(compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
+       timing=list(rows=ramp,full=timing(FALSE),small=timing(TRUE)))
+}
