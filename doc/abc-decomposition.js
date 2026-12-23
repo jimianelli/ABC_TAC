@@ -627,7 +627,9 @@
     $("insight").textContent=fixed?
       "Keeping 2027 pollock catch at 155,551 t isolates the 2028 timing effect (+3,639 t). Taking the higher ABC in 2027 reduces that gain by about 1,710 t.":
       "Taking the higher pollock ABC in 2027 leaves fewer survivors. The 2028 gain falls from 3,639 to 1,929 t. POP and dusky remain above the ramp trigger in both years.";
-    $("note").textContent="Pollock (W/C/WYK) uses rounded inputs calibrated to reported ABC and SSB. Northern’s reported F fits natural-only timing. Its mean-SSB reconstruction supports an F comparison only (—). The 2027–28 comparison is independent of the period selector.";
+    const maximum=methods.northernTiming.find(r=>r.scenario===1 && r.year===2028);
+    $("context").innerHTML+=`<h3>Northern rockfish</h3><p>Expected catches of 1,326 and 1,244 t keep the stock above B40% (31,404 t) under both rules in all 1,000 draws. The table applies the estimated change to reported ABC.</p><p>Taking the full 2027 ABC instead puts 2028 on the ramp. Under that scenario, natural mortality alone gives ${n(maximum.natural_abc,0)} t versus ${n(maximum.spawn_abc,0)} t through spawning (+${n(maximum.delta,0)} t).</p>`;
+    $("note").textContent="Northern uses reconstructed inputs, mixed selectivity and inferred F40%. The long-term chart uses maximum catches. Pollock (W/C/WYK) uses rounded inputs calibrated to reported ABC and SSB.";
     currentFile="goa-ramp-"+selection;
     currentCSV=rows.map(r=>({...r,natural_only_abc_t:r.delta_t==null?null:r.reported_t+r.delta_t}));
     currentSVG=exportFigure(d.full,currentTitle,$("units").textContent,rows[0].pollock_history+" · 2027 pollock");
@@ -659,7 +661,7 @@
     $("units").textContent=timing?"Scenario 1 · Maximum F":"2027–28 · ABC difference (%)";
     $("legend").textContent=timing?"Circles show reported F":"Zero = reported ABC";
     $("insight").textContent=timing?
-      "Northern’s reported 2028 F of 0.0617 matches projak timing. POP’s advice is unchanged, but by 2039 the ramp applies to 28% of draws under projak and 39.1% including fishing. Mean ABC falls by about 123 t.":
+      "Northern’s Scenario 1 maximum-catch 2028 F of 0.0617 matches projak timing. POP’s advice is unchanged, but by 2039 the ramp applies to 28% of draws under projak and 39.1% including fishing. Mean ABC falls by about 123 t.":
       "Age-specific ABC comes within 21 t for POP and 28 t for dusky in both years. Only Northern is closer under mixed selectivity.";
     $("note").textContent="These replays test model behavior. Production software remains unconfirmed. The comparison covers all years shown regardless of the period selector.";
     currentFile="goa-rockfish-"+selection;

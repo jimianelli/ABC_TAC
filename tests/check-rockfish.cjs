@@ -45,7 +45,9 @@ const fs=require("node:fs");
     await p.locator("#abc-img").evaluate(i=>i.decode());
     assert.ok(p.url().includes("selection="+mode));
     const table=await p.locator("#abc-values").textContent();
-    for(const v of [value,"161,560","41,937","35,866","—"]) assert.ok(table.includes(v),v);
+    for(const v of [value,"161,560","41,937","35,866","4,716"]) assert.ok(table.includes(v),v);
+    assert.ok(!table.includes("—"));
+    assert.ok((await p.locator("#abc-context").textContent()).includes("+91 t"));
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     for(const type of ["csv","svg"]){
      const [dl]=await Promise.all([p.waitForEvent("download"),p.click("#abc-"+type)]);

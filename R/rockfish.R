@@ -258,6 +258,15 @@ rockfish_comparison <- function(path) {
     draw(g,small)
   }
   advice <- read.csv(file.path(path,"../ramp/results.csv"))
+  paired <- read.csv(file.path(path,"../northern/timing.csv"))
+  expected <- filter(paired,scenario==2)
+  maximum <- filter(paired,scenario==1)
+  stopifnot(identical(expected$year,years),identical(maximum$year,years),
+            all(paired$draws==1000),all(expected$min_spawn_trigger>31404),
+            all(expected$delta==0),all(round(maximum$delta)==c(0,91)))
+  advice_rates <- ramp |>
+    mutate(projak=if_else(stock=="Northern",.06217,projak),
+           through_spawn=if_else(stock=="Northern",.06217,through_spawn))
   five <- function(updated) {
     rule <- if(updated) "natural_only_updated_history" else "natural_only_fixed_history"
     x <- filter(advice,case %in% c("through_spawn","both"))
@@ -269,8 +278,10 @@ rockfish_comparison <- function(path) {
              reported_t=x$ABC_t,delta_t=round(y$change_t,3),
              trigger_spawn_t=x$trigger_t,trigger_natural_t=y$trigger_t,B40_t=x$B40_t),
       tibble(stock=rep(c("Northern","POP","Dusky"),each=2),year=rep(years,3),
-             reported_t=c(4769,4716,36317,34693,5693,5411),delta_t=c(NA,NA,0,0,0,0)) |>
-        left_join(transmute(ramp,stock,year,through_spawn,natural_only=projak),by=c("stock","year"))
+             reported_t=c(4769,4716,36317,34693,5693,5411),delta_t=c(expected$delta,0,0,0,0),
+             trigger_natural_t=c(expected$mean_natural_trigger,rep(NA_real_,4)),
+             B40_t=c(31404,31404,rep(NA_real_,4))) |>
+        left_join(transmute(advice_rates,stock,year,through_spawn,natural_only=projak),by=c("stock","year"))
     ) |>
       mutate(change_pct=100*(natural_only/through_spawn-1),
              pollock_history=if(updated) "Updated catch" else "Fixed catch")
@@ -288,6 +299,6 @@ rockfish_comparison <- function(path) {
     }
     list(rows=z,full=chart(FALSE),small=chart(TRUE))
   }
-  list(five=five(TRUE),fixed=five(FALSE),compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
+  list(northernTiming=paired,five=five(TRUE),fixed=five(FALSE),compare=list(rows=abc,full=select(FALSE),small=select(TRUE)),
        timing=list(rows=ramp,full=timing(FALSE),small=timing(TRUE)))
 }
