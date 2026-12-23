@@ -284,6 +284,15 @@
 
   let area = q.get("area") === "bsai" ? "bsai" : "goa";
   let stock = q.get("stock") || "Pollock";
+  // These tabs only describe EBS pollock. Older links may name another stock.
+  const pollockViews = ["drivers","age","inputs"];
+  const isEbsPollock = () => area==="bsai" && stock==="EBS pollock";
+  if(pollockViews.includes(view)){area="bsai";stock="EBS pollock";}
+  if(!species[area].some(x=>x.stock===stock)) stock=area==="goa"?"Pollock":"EBS pollock";
+  const rampStocks = {
+    bsai:["Greenland turbot","Pacific cod"],
+    goa:["Pollock","Pacific cod","Dusky rockfish","Pacific ocean perch","Northern rockfish"]
+  };
   let breakdown = q.get("breakdown") !== "0";
   let period = allowed(["first","second","adjacent","feb"],"period");
   const goaAge = {...ageTypes, maturity:["Maturity","Proportion mature","maturity","fraction",3]};
@@ -838,15 +847,13 @@
     breakdown=true;
     bio=stockGroup(stock)!=="Reported limits" && period!=="adjacent";
     view="species";
-    if(area==="bsai" && stock==="EBS pollock"){
+    if(isEbsPollock()){
       view="drivers";id=period==="feb"?"first":period;chart="waterfall";bio=false;
     }
     render();
   }
-  function speciesView() {
+  function stockChoices() {
     const list = species[area];
-    const item = list.find(x => x.stock === stock) || list.find(x => x.stock === (area === "goa" ? "Pollock" : "EBS pollock"));
-    stock = item.stock;
     $("area").value = area;
     $("stock").replaceChildren();
     for(const label of ["Age-based factors","Model steps","Reported limits"]){
@@ -856,6 +863,11 @@
       if(group.children.length) $("stock").append(group);
     }
     $("stock").value = stock;
+  }
+  function speciesView() {
+    const list = species[area];
+    const item = list.find(x => x.stock === stock);
+    stockChoices();
     const febAvailable=area==="goa" && isCod();
     const febOption=$("period").querySelector('[value="feb"]');
     if(febAvailable && !febOption) $("period").add(new Option("2027 ABC · Feb vs Nov 2026","feb"));
@@ -982,11 +994,16 @@
     const active = document.activeElement;
     const cross=view==="species" && ["seven","fixed","timing","compare"].includes(selection);
     $("filter").classList.toggle("cross-stock",cross);
-    $("period").parentElement.hidden=cross || (view==="species" && selection==="ramp" && bio);
-    $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === (cross && selection!=="compare"?"timing":view)));
+    $("period").parentElement.hidden=cross || pollockViews.includes(view) || (view==="species" && selection==="ramp" && bio);
+    $("views").querySelectorAll("button").forEach(b => {
+      const tab=b.dataset.view;
+      b.setAttribute("aria-pressed", tab === (cross && selection!=="compare"?"timing":view));
+      b.hidden = pollockViews.includes(tab) ? !isEbsPollock() : tab==="timing" && !cross && !rampStocks[area].includes(stock);
+    });
     $("goanav").hidden=true;
-    $("filter").hidden = view !== "species";
-    if (view !== "species") { options(); metrics(); }
+    $("filter").hidden = view === "stocks";
+    $("filter").classList.toggle("with-years",pollockViews.includes(view));
+    if (view !== "species") { stockChoices(); options(); metrics(); }
     $("mix").hidden = view !== "inputs"; $("chart").hidden = view === "inputs";
     if (view === "inputs") switches(); else figure();
     if (active?.dataset.choice) $("options").querySelector('[aria-pressed=true]').focus({preventScroll:true});
@@ -1008,7 +1025,11 @@
          file + ".csv", "text/csv;charset=utf-8");
   }
   function choose(k) {
-    if (view === "stocks") region = k; else id = k;
+    if (view === "stocks") region = k;
+    else {
+      id = k;
+      if(["first","second","adjacent"].includes(k)) period = k;
+    }
     render();
   }
   $("views").addEventListener("click", e => {
@@ -1017,11 +1038,8 @@
     if(button.dataset.view==="timing"){
       view="species";bio=false;selection="seven";
       if(period==="feb") period="first";
-      if(!(area==="bsai"?["Greenland turbot","Pacific cod"]:["Pollock","Pacific cod","Dusky rockfish","Pacific ocean perch","Northern rockfish"]).includes(stock)){
-        area="bsai";stock="Greenland turbot";
-      }
     } else if(button.dataset.view==="species"){
-      if(area==="bsai" && stock==="EBS pollock"){selection="age";bio=false;view="species";}
+      if(isEbsPollock()){selection="age";bio=false;view="species";}
       else return openStock();
     } else view=button.dataset.view;
     render();

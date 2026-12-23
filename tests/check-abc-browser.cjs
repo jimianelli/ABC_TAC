@@ -176,6 +176,7 @@ async function check() {
     }
     await p.click("#abc-limit-toggle");
     await picture(4,"");
+    await p.selectOption("#abc-stock","EBS pollock");
     await view("drivers");
     await p.click("#abc-methods");
     assert.equal(await p.locator("#abcsummary tbody tr").count(), 5);
